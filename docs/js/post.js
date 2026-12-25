@@ -38,10 +38,10 @@ export const zeichen = n => svg(ZEICHEN[n]);
 /* Poststempel: Rundschrift, Mitte groß, rechts die Wellen, mit denen Marken entwertet werden */
 let nr = 0;
 export function stempel({ rund = '', mitte = '', unten = '', wellen = true, klasse = '' } = {}) {
-  const id = 'sb' + ++nr, sicher = t => t.replace(/[&<>]/g, z => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[z])), g = mitte.length > 4 ? 26 : mitte.length > 3 ? 40 : mitte.length > 2 ? 46 : 58;
-  const w = wellen ? Array.from({ length: 6 }, (_, i) => `<path d="M${176 + (i % 2) * 5} ${52 + i * 19}q14 -11 28 0t28 0t28 0t28 0t28 0" fill="none" stroke="currentColor" stroke-width="5"/>`).join('') : '';
-  return svg(`<defs><path id="${id}" d="M100 172a72 72 0 1 1 .1 0"/></defs><circle cx="100" cy="100" r="93" fill="none" stroke="currentColor" stroke-width="6"/><circle cx="100" cy="100" r="61" fill="none" stroke="currentColor" stroke-width="3"/>
-    <text class="rund"><textPath href="#${id}" startOffset="50%" text-anchor="middle" textLength="${Math.min(410, rund.length * 14.5)}" lengthAdjust="spacing">${sicher(rund)}</textPath></text><text class="mitte" x="100" y="${unten ? 106 : 100 + g * 0.36}" text-anchor="middle" font-size="${g}">${sicher(mitte)}</text>${unten ? `<text class="unten" x="100" y="130" text-anchor="middle">${sicher(unten)}</text>` : ''}${w}`, wellen ? '0 0 325 200' : '0 0 200 200', 'stempel ' + klasse);
+  const id = 'sb' + ++nr, sicher = t => t.replace(/[&<>]/g, z => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[z])), g = mitte.length > 4 ? 26 : mitte.length > 3 ? 33 : mitte.length > 2 ? 46 : 58;
+  const w = wellen ? Array.from({ length: 6 }, (_, i) => `<path d="M${198 + (i % 2) * 5} ${52 + i * 19}q14 -11 28 0t28 0t28 0t28 0" fill="none" stroke="currentColor" stroke-width="5"/>`).join('') : '';
+  return svg(`<defs><path id="${id}" d="M100 172a72 72 0 1 1 .1 0"/></defs><circle cx="100" cy="100" r="93" fill="none" stroke="currentColor" stroke-width="6"/><circle cx="100" cy="100" r="64" fill="none" stroke="currentColor" stroke-width="3"/>
+    <text class="rund"><textPath href="#${id}" startOffset="50%" text-anchor="middle" textLength="${Math.min(410, rund.length * 14.5)}" lengthAdjust="spacing">${sicher(rund)}</textPath></text><text class="mitte" x="100" y="${unten ? 106 : 100 + g * 0.36}" text-anchor="middle" font-size="${g}">${sicher(mitte)}</text>${unten ? `<text class="unten" x="100" y="${unten.length > 7 ? 127 : 130}" text-anchor="middle"${unten.length > 7 ? ' style="font-size:12.5px"' : ''}>${sicher(unten)}</text>` : ''}${w}`, wellen ? '0 0 325 200' : '0 0 200 200', 'stempel ' + klasse);
 }
 
 /* Lebende Bilder: Leinwände melden sich hier an und werden reihum aufgefrischt, damit acht Weltmotive kein Handy zum Kochen bringen */

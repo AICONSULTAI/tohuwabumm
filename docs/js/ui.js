@@ -27,7 +27,7 @@ function tausche(wo, ...neu) { const k = wo.contains(document.activeElement) ? d
 const dingbild = (id, klasse) => bild((c, t) => { const x = c.getContext('2d'); x.clearRect(0, 0, c.width, c.height); ding(x, DING[id], c.width / 2, c.height / 2, c.width * 1.02, t); }, '', {}, klasse);
 
 export class Ui {
-  constructor(app) { this.app = app; this.sig = {}; this.schirm = ''; this.baueTitel(); this.baueSpiel(); $('#blatt').addEventListener('close', () => { const f = this.nachBlatt; this.nachBlatt = null; f?.(); eingabe.umlegen = null; eingabe.aktiv = this.schirm === 'spiel'; }); addEventListener('keydown', e => this.pfeile(e)); }
+  constructor(app) { this.app = app; this.sig = {}; this.schirm = ''; this.baueTitel(); this.baueSpiel(); $('#blatt').addEventListener('close', () => { if ($('#blatt').open) return; /* kommt verspätet: hier liegt schon der nächste Bogen */ const f = this.nachBlatt; this.nachBlatt = null; f?.(); eingabe.umlegen = null; eingabe.aktiv = this.schirm === 'spiel'; }); addEventListener('keydown', e => this.pfeile(e)); }
 
   zeige(name) {
     if (this.schirm === name) return; this.schirm = name; document.body.dataset.schirm = name; for (const id of ['titel', 'raum', 'spiel', 'telegramm']) $('#' + id).hidden = id !== name && !(id === 'spiel' && name === 'telegramm');
@@ -55,7 +55,7 @@ export class Ui {
     feld.value = profil().name; feld.addEventListener('input', () => a.setzeProfil(0, { name: feld.value.trim() })); feld.addEventListener('blur', () => { if (!feld.value.trim()) { feld.value = namensvorschlag(); a.setzeProfil(0, { name: feld.value }); } }); feld.addEventListener('keydown', e => { if (e.key === 'Enter') feld.blur(); });
     $('#namewuerfeln').append(zeichen('wuerfel')); $('#namewuerfeln').addEventListener('click', () => { feld.value = namensvorschlag(feld.value); a.setzeProfil(0, { name: feld.value }); });
     $('#allein').addEventListener('click', () => a.eroeffne(false)); $('#eroeffnen').addEventListener('click', () => a.eroeffne(true));
-    const code = $('#code'); code.addEventListener('input', () => { code.value = code.value.toUpperCase().replace(/[^A-Z0-9]/g, ''); }); $('#mitspielen').addEventListener('submit', e => { e.preventDefault(); if (code.value.length === 4) { code.blur(); a.trittBei(code.value); } else { this.zettel('Der Raumcode hat vier Zeichen.'); code.focus(); } });
+    const code = $('#code'); code.addEventListener('input', () => { code.value = code.value.toUpperCase().replace(/[^A-Z0-9]/g, ''); }); $('#mitspielen').addEventListener('submit', e => { e.preventDefault(); if (code.value.length === 4) { code.blur(); a.trittBei(code.value); } else { this.zettel('Der Raumcode hat vier Buchstaben.'); code.focus(); } });
     this.tonknoepfe = []; $('#titelfuss').append(h('button', { type: 'button', class: 'welle', onclick: () => this.anleitung() }, 'So geht’s'), h('button', { type: 'button', class: 'welle', onclick: () => this.einstellungen() }, 'Einstellungen'), this.musikknopf('schub'));
   }
   musikknopf(klasse = '') { const k = h('button', { type: 'button', class: 'welle ' + klasse, onclick: () => { const e = this.app.einst; e.musikAn = !e.musikAn; if (e.musikAn && !e.musik) e.musik = 0.6; this.app.merkeEinst(); this.zeigeTon(); } }); this.tonknoepfe.push(k); this.zeigeTon(); return k; }
@@ -72,15 +72,15 @@ export class Ui {
       h('div', { class: 'links' },
         h('section', {}, h('h2', { class: 'frage' }, 'Wohin geht die Reise?'), h('div', { class: 'welten', role: 'radiogroup', 'aria-label': 'Welt' }, [...r.welten.values()]), el('welttext', 'p', { class: 'welttext', 'aria-live': 'polite' })),
         h('section', {}, h('h2', { class: 'frage' }, 'Wie schlimm darf es werden?'), el('stufen', 'div', { class: 'stufen', role: 'radiogroup', 'aria-label': 'Stufe' })),
-        h('details', { class: 'fein' }, h('summary', { class: 'welle' }, zeichen('rechts'), 'Das Kleingedruckte'), el('regler', 'div', { class: 'regler' }))),
-      h('div', { class: 'rechts' }, el('anschrift', 'div', { class: 'anschrift' }), h('div', { class: 'leutekasten' }, h('h2', { class: 'frage' }, 'Wer kommt mit?'), el('leute', 'ul', { class: 'leute' }), el('besetzung', 'div', { class: 'regler' }))), el('start', 'div', { class: 'start' }));
+        h('details', { class: 'fein' }, h('summary', { class: 'welle' }, zeichen('rechts'), 'Das Kleingedruckte', h('small', {}, 'Siege, Zeit, Teams')), el('regler', 'div', { class: 'regler' }))),
+      h('div', { class: 'rechts' }, el('anschrift', 'div', { class: 'anschrift' }), h('div', { class: 'leutekasten' }, h('div', { class: 'leutekopf' }, h('h2', { class: 'frage' }, 'Wer kommt mit?'), el('zweiter', 'span')), el('leute', 'ul', { class: 'leute' }), el('besetzung', 'div', { class: 'regler' }))), el('start', 'div', { class: 'start' }));
     this.sig.raum = this.sig.anschrift = this.sig.leute = '';
   }
   raumTakt() {
     const a = this.app, s = a.sitzung, l = s.lobby, cfg = l.cfg, host = s.istGastgeber, r = this.raum;
     const sig = JSON.stringify([cfg, host]); if (sig !== this.sig.raum) { this.sig.raum = sig; this.raumRegeln(cfg, host); }
     const sigA = [s.code, host, a.linkZu(), cfg.welt].join(); if (sigA !== this.sig.anschrift) { this.sig.anschrift = sigA; this.raumAnschrift(s, cfg); }
-    const sigL = JSON.stringify([l.spieler.map(p => [p.id, p.name, p.farbe, p.hut, p.team, p.ki, p.verbunden, p.bereit, Math.round((p.ping || 0) / 25)]), s.ids, a.geraete, cfg.modus, cfg.fuellen, cfg.staerke, host, r.figurwelt]); if (sigL !== this.sig.leute) { this.sig.leute = sigL; this.raumLeute(s, l, host); }
+    const sigL = JSON.stringify([l.spieler.map(p => [p.id, p.name, p.farbe, p.hut, p.team, p.ki, p.verbunden, p.bereit, p.ping > 200]), s.ids, a.geraete, cfg.modus, cfg.fuellen, cfg.staerke, host, r.figurwelt, innerWidth < 1100, innerWidth < 900]); if (sigL !== this.sig.leute) { this.sig.leute = sigL; this.raumLeute(s, l, host); }
   }
   raumRegeln(cfg, host) {
     const a = this.app, r = this.raum, w = WELT[cfg.welt], stufe = Object.keys(STUFEN).find(k => Object.entries(STUFEN[k]).every(([n, v]) => cfg[n] === v)); r.figurwelt = w ? cfg.welt : r.figurwelt || a.titelwelt; farbwelt(r.figurwelt);
@@ -96,29 +96,28 @@ export class Ui {
     const a = this.app, r = this.raum, ort = (WELT[cfg.welt] ? WELT[cfg.welt].name.split(' ')[0] : 'UNBEKANNT').toUpperCase(), wo = r.anschrift;
     if (s.code) {
       const link = a.linkZu(), qr = QR.canvas(link, 130);
-      tausche(wo, h('div', { role: 'img', 'aria-label': 'Raumcode ' + [...s.code].join(' ') }, stempel({ rund: `POSTAMT ${ort} · RAUM`, mitte: s.code })), qr && h('div', { class: 'qr' }, qr), h('div', { class: 'einladen' }, h('button', { type: 'button', class: 'anhaenger', 'data-k': 'teilen', onclick: () => a.teilen() }, 'Postkarte verschicken'), h('span', {}, 'Oder scannen lassen, oder den Code vorlesen.')));
+      tausche(wo, h('div', { role: 'img', 'aria-label': 'Raumcode ' + [...s.code].join(' ') }, stempel({ rund: `POSTAMT ${ort} · RAUM`, mitte: s.code })), qr && h('div', { class: 'qr' }, qr), h('div', { class: 'einladen' }, h('button', { type: 'button', class: 'anhaenger', 'data-k': 'teilen', onclick: () => a.teilen() }, 'Einladung verschicken'), h('span', {}, 'Oder scannen lassen, oder den Code vorlesen.')));
     } else tausche(wo, h('div', { class: 'solo' }, stempel({ rund: `POSTAMT ${ort}`, mitte: 'NIX', unten: 'ZU VERSENDEN' }), h('div', {}, h('p', {}, 'Nur du und die Computer.'), h('button', { type: 'button', class: 'welle', 'data-k': 'oeffnen', onclick: () => a.oeffne() }, 'Leute einladen'))));
   }
   raumLeute(s, l, host) {
-    const a = this.app, r = this.raum, teams = l.cfg.modus !== 'alle', eigen = id => s.ids.indexOf(id);
+    const a = this.app, r = this.raum, eng = innerWidth < (l.cfg.modus === 'teams' ? 1100 : 900), eigen = id => s.ids.indexOf(id);
     const karten = [...l.spieler].sort((x, y) => (x.ki >= 0 && x.verbunden) - (y.ki >= 0 && y.verbunden)).map(p => {
-      const k = eigen(p.id), bot = p.ki >= 0 && p.verbunden, was = k >= 0 ? (s.ids.length > 1 ? this.geraetname(a.geraete[k]) : 'Umziehen?') : bot ? STAERKEN[p.ki] : !p.verbunden ? 'Verbindung weg' : p.ping ? `${Math.round(p.ping)} ms` : 'ist da';
+      const k = eigen(p.id), bot = p.ki >= 0 && p.verbunden, was = k >= 0 ? (s.ids.length > 1 ? this.geraetname(a.geraete[k]) : 'Umziehen?') : bot ? STAERKEN[p.ki] : !p.verbunden ? 'Verbindung weg' : p.ping > 200 ? 'Leitung zäh' : 'ist da';
       const m = marke(bild('figur', r.figurwelt, { farbe: p.farbe, hut: p.hut, blick: 3, stimmung: 'normal' })); m.firstChild.style.background = grundton(p.farbe);
-      const innen = [m, h('span', { class: 'wer', stil: 'display:block' }, p.name), h('span', { class: 'was', stil: 'display:block' }, was)];
+      const mitTeam = l.cfg.modus === 'teams', innen = [m, h('span', { class: 'wer' }, p.name), h('span', { class: 'was' }, was, mitTeam && k < 0 ? h('span', { class: 'team', stil: `background:${TEAMS[p.team]?.farbe}` }, TEAMS[p.team]?.name.replace('Team ', '')) : null)];
       return h('li', { class: (k >= 0 ? 'du ' : '') + (p.verbunden ? '' : 'fort') }, k >= 0 ? h('button', { type: 'button', class: 'karte', 'data-k': 'ich' + k, 'aria-label': `${p.name}: Name, Farbe, Hut ändern`, onclick: () => this.umziehen(k) }, innen) : innen,
-        teams && l.cfg.modus === 'teams' ? (k >= 0 ? h('div', { class: 'teamwahl' }, streifen('Team ' + p.name, [[0, 'Senf'], [1, 'Ketchup']], p.team, t => a.befehl('team', k, t))) : h('span', { class: 'was', stil: 'font-weight:700' }, teamname(l, p.team))) : null,
+        mitTeam && k >= 0 ? h('div', { class: 'teamwahl' }, streifen('Team ' + p.name, [[0, 'Senf'], [1, 'Ketchup']], p.team, t => a.befehl('team', k, t))) : null,
         k > 0 ? h('button', { type: 'button', class: 'weg klein', 'aria-label': p.name + ' abmelden', onclick: () => a.platzWeg(k) }, zeichen('zu')) : host && !bot && k < 0 ? h('button', { type: 'button', class: 'weg klein', 'aria-label': p.name + ' rauswerfen', onclick: () => this.frage('Rauswerfen?', `${p.name} landet wieder beim Briefkasten.`, 'Rauswerfen', () => a.befehl('raus', p.id)) }, zeichen('zu')) : null);
     });
-    tausche(r.leute, karten); const n = l.cfg.fuellen, m = l.spieler.filter(p => p.ki < 0 || !p.verbunden).length;
+    r.leute.classList.toggle('viele', karten.length > 4 || eng); tausche(r.leute, karten); const n = l.cfg.fuellen, m = l.spieler.filter(p => p.ki < 0 || !p.verbunden).length;
     tausche(r.besetzung, h('span', {}, 'Figuren gesamt'), h('div', { class: 'zaehler' }, h('button', { type: 'button', class: 'klein', 'data-k': 'weniger', 'aria-label': 'Weniger Computer', disabled: !host || n <= Math.max(2, m) && n <= m, onclick: () => a.cfg({ fuellen: n - 1 <= Math.max(1, m) ? 0 : n - 1 }) }, zeichen('minus')), h('output', {}, String(l.spieler.length)), h('button', { type: 'button', class: 'klein', 'data-k': 'mehr', 'aria-label': 'Mehr Computer', disabled: !host || l.spieler.length >= MAX_SPIELER, onclick: () => a.cfg({ fuellen: Math.max(l.spieler.length, 1) + 1 }) }, zeichen('plus'))),
-      h('span', {}, 'Computer spielen wie'), streifen('staerke', STAERKEN.map((t, i) => [i, t]), l.cfg.staerke, v => a.cfg({ staerke: v }), !host),
-      s.ids.length < MAX_PLAETZE ? h('button', { type: 'button', class: 'welle zweiter', 'data-k': 'neuerplatz', onclick: () => this.neuerPlatz() }, zeichen('plus'), 'Noch jemand an diesem Gerät') : null);
-    const wirt = l.spieler.find(p => p.ki < 0 && eigen(p.id) < 0);
-    tausche(r.start, host ? [h('button', { type: 'button', class: 'anhaenger gross', 'data-k': 'los', onclick: () => a.starte() }, 'Los geht’s'), l.spieler.length < 2 ? h('p', {}, 'Ganz allein wird es schnell langweilig. Es kommt ein Computer dazu.') : null] : h('p', { stil: 'font-weight:700' }, `Gleich geht’s los. ${wirt ? 'Der Gastgeber' : 'Der Gastgeber'} drückt den Knopf.`));
+      h('span', {}, 'Computer spielen wie'), streifen('staerke', STAERKEN.map((t, i) => [i, t]), l.cfg.staerke, v => a.cfg({ staerke: v }), !host));
+    tausche(r.zweiter, s.ids.length < MAX_PLAETZE ? h('button', { type: 'button', class: 'welle', 'data-k': 'neuerplatz', onclick: () => this.neuerPlatz() }, zeichen('plus'), 'Noch wer am Gerät?') : null);
+    tausche(r.start, host ? [h('button', { type: 'button', class: 'anhaenger gross', 'data-k': 'los', onclick: () => a.starte() }, 'Los geht’s'), l.spieler.length < 2 ? h('p', {}, 'Ganz allein wird es schnell langweilig. Es kommt ein Computer dazu.') : null] : h('p', { stil: 'font-weight:700' }, 'Gleich geht’s los. Der Gastgeber drückt den Knopf.'));
   }
   geraetname(g) { return g === 'alle' ? 'Tastatur, Finger, Gamepad' : g === 'links' ? 'Tastatur links (WASD)' : g === 'rechts' ? 'Tastatur rechts (Pfeile)' : g?.startsWith('pad') ? 'Gamepad ' + (+g[3] + 1) : ''; }
   neuerPlatz() {
-    const a = this.app, frei = [...(a.geraete.includes('rechts') ? [] : [{ id: 'rechts', name: 'An dieser Tastatur', text: 'Du nimmst WASD und Leertaste, der Neue die Pfeile und Enter.' }]), ...eingabe.pads().filter(p => !a.geraete.includes(p.id)).map(p => ({ ...p, text: 'Kreuz oder Stick läuft, A legt, B ist die Aktion.' }))];
+    const a = this.app, frei = [...(a.geraete.includes('rechts') ? [] : [{ id: 'rechts', ...(eingabe.zuletzt === 'finger' ? { name: 'An einer Tastatur', text: 'Falls eine angesteckt ist: Du bleibst beim Finger, der Neue nimmt die Pfeile und Enter.' } : { name: 'An dieser Tastatur', text: 'Du nimmst WASD und Leertaste, der Neue die Pfeile und Enter.' }) }]), ...eingabe.pads().filter(p => !a.geraete.includes(p.id)).map(p => ({ ...p, text: 'Kreuz oder Stick läuft, A legt, B ist die Aktion.' }))];
     this.bogen('Noch jemand an diesem Gerät', [frei.length ? h('div', { class: 'handgriffe' }, frei.map(g => h('div', {}, h('button', { type: 'button', class: 'anhaenger', onclick: () => { this.zu(); a.platzNeu(g.id); } }, g.name), h('p', { stil: 'margin:4px 0 8px' }, g.text)))) : h('p', {}, 'Die Tastatur ist voll.'), h('p', {}, 'Gamepad dabei? Anstecken, eine Taste drücken, diesen Bogen noch einmal öffnen.')], 'schmal');
   }
   umziehen(platz) {
@@ -171,17 +170,17 @@ export class Ui {
       else if (l.phase === 'spiel') { if (/^start/.test(vor)) { const los = h('p', { class: 'los' }, 'Los!'); this.ansage(los); setTimeout(() => { if (los.isConnected) this.ansage(null); }, 700); this.tipp(l, s); } else this.ansage(null); }
       else if (l.phase === 'rundenende') setTimeout(() => { if (this.sig.ansage === sig && this.app.sitzung === s) this.rundenende(s.lobby, s); }, ruhig.matches ? 0 : 500); else this.ansage(null);
     }
-    if (l.phase === 'start' && this.zahl && this.zahl.textContent !== String(z) && z > 0) { this.zahl.textContent = z; this.zahl.classList.remove('neu'); void this.zahl.offsetWidth; this.zahl.classList.add('neu'); }
+    if (l.phase === 'start' && this.zahl && this.zahl.textContent !== String(z) && z > 0) { this.zahl.textContent = z; this.zahl.classList.remove('neu'); void this.zahl.offsetWidth; this.zahl.classList.add('neu'); if (z === 1) this.zahl.parentNode.classList.add('knapp'); }
   }
   tipp(l, s) {
     const r = REGELN.find(x => x.id === l.regel), hoch = innerHeight > innerWidth && innerWidth < 700; if (r) this.melde(`${r.name}: ${r.text}`, 4500); else if (l.runde === 1 && hoch && eingabe.zuletzt === 'finger' && !this.app.querGesagt) { this.app.querGesagt = true; this.melde('Quer gehalten ist die Arena größer.', 4500); }
     else if (l.runde === 1 && eingabe.zuletzt === 'tasten' && s.ids.length < 2 && !this.app.tastenGesagt) { this.app.tastenGesagt = true; const t = eingabe.tasten; this.melde(`Laufen mit ${['hoch', 'links', 'runter', 'rechts'].map(k => eingabe.tastenname(t.links[k][0])).join('')} oder Pfeilen, Bombe mit ${eingabe.tastenname(t.links.bombe[0])}.`, 5000); }
   }
   rundenende(l, s) {
-    const teams = l.cfg.modus !== 'alle', sieger = l.letzteSieger, figur = id => l.spieler.find(p => p.id === id), wer = !sieger.length ? 'Niemand. Alle gleichzeitig.' : teams ? teamname(l, figur(sieger[0])?.team ?? 0) : figur(sieger[0])?.name || '';
+    const teams = l.cfg.modus !== 'alle', sieger = l.letzteSieger, figur = id => l.spieler.find(p => p.id === id), wer = !sieger.length ? 'Niemand' : teams ? teamname(l, figur(sieger[0])?.team ?? 0) : figur(sieger[0])?.name || '';
     const kerben = (n, neu) => h('span', { class: 'kerben', 'aria-label': `${n} von ${l.cfg.siege}` }, Array.from({ length: l.cfg.siege }, (_, i) => h('i', { class: (i < n ? 'da' : '') + (neu && i === n - 1 ? ' neu' : '') })));
     const zeilen = teams ? [0, 1].map(t => h('li', {}, h('span', { stil: `width:36px;height:36px;background:${TEAMS[t].farbe}` }), h('span', {}, teamname(l, t)), kerben(l.punkte['t' + t] || 0, sieger.length && figur(sieger[0])?.team === t))) : [...l.spieler].filter(p => !p.wartet).sort((a, b) => (l.punkte[b.id] || 0) - (l.punkte[a.id] || 0)).map(p => h('li', { stil: farbstil(p.farbe) }, bild('figur', l.welt, { farbe: p.farbe, hut: p.hut, blick: 3, stimmung: sieger.includes(p.id) ? 'jubel' : 'normal' }), h('span', {}, p.name), kerben(l.punkte[p.id] || 0, sieger.includes(p.id))));
-    this.ansage(h('div', { class: 'rundenkarte' }, h('p', { class: 'runde' }, sieger.length ? `Runde ${l.runde} geht an` : `Runde ${l.runde} gewinnt`), h('h2', {}, wer), h('ul', { class: 'zwischenstand' }, zeilen), s.istGastgeber ? h('button', { type: 'button', class: 'anhaenger', onclick: () => this.app.befehl('weiter') }, 'Weiter') : null));
+    this.ansage(h('div', { class: 'rundenkarte' }, h('p', { class: 'runde' }, sieger.length ? `Runde ${l.runde} geht an` : `Runde ${l.runde} gewinnt`), h('h2', {}, wer), sieger.length ? null : h('p', { class: 'satz' }, 'Alle gleichzeitig geplatzt.'), h('ul', { class: 'zwischenstand' }, zeilen), s.istGastgeber ? h('button', { type: 'button', class: 'anhaenger', onclick: () => this.app.befehl('weiter') }, 'Weiter') : null));
   }
   ereignis(ev, z, ids) {
     const [art, a, b] = ev, ich = ids.includes(a);
@@ -196,14 +195,14 @@ export class Ui {
     const wer = teams ? teamname(l, p.team) : p.name, stand = [...punkte].sort((x, y) => y - x).slice(0, 2).join(':'), STOP = () => h('i', {}, ' stop '), band = (i, ...t) => h('p', { class: 'band' + (i ? '' : ' kopf'), stil: `--n:${i};--w:${[-.8, .5, -.4, .7, -.6, .3, -.5][i % 7]}deg` }, ...t);
     const m = marke(bild('figur', l.welt || 'teich', { farbe: p.farbe, hut: p.hut, blick: 3, stimmung: 'jubel' })); m.firstChild.style.background = grundton(p.farbe); const tag = new Date();
     $('#telegramm').replaceChildren(h('div', { class: 'tg' }, h('header', {}, m, stempel({ rund: `TELEGRAMM · ${(WELT[l.welt]?.name.split(' ')[0] || '').toUpperCase()}`, mitte: `${tag.getDate()}.${tag.getMonth() + 1}.`, unten: `${tag.getHours()}:${String(tag.getMinutes()).padStart(2, '0')}` })),
-      band(0, wer, ' ', teams ? 'gewinnen' : 'gewinnt', ' ', stand), band(1, ich ? 'Hut sitzt noch' : 'Alle anderen nicht', STOP(), ich ? 'Alle anderen beleidigt' : 'Beschwerden bitte schriftlich', STOP()), l.preise.map((q, i) => { const w = l.spieler.find(x => x.id === (q.id ?? q.ids?.[0])); return band(i + 2, h('em', {}, q.titel), ': ', w?.name || '', STOP(), q.text); }),
+      band(0, wer, ' ', l.cfg.modus === 'menschen' ? 'gewinnen' : 'gewinnt', ' ', stand), band(1, ich ? 'Hut sitzt noch' : 'Alle anderen nicht', STOP(), ich ? 'Alle anderen beleidigt' : 'Beschwerden bitte schriftlich', STOP()), l.preise.map((q, i) => { const w = l.spieler.find(x => x.id === (q.id ?? q.ids?.[0])); return band(i + 2, h('em', {}, q.titel), ': ', w?.name || '', STOP(), q.text); }),
       h('footer', {}, s.istGastgeber ? [h('button', { type: 'button', class: 'anhaenger gross', id: 'nochmal', onclick: () => a.starte() }, 'Nochmal'), h('button', { type: 'button', class: 'welle', onclick: () => a.befehl('abbruch') }, 'Zurück in den Raum')] : [h('p', { stil: 'font-weight:700' }, 'Der Gastgeber entscheidet, wie es weitergeht.'), h('button', { type: 'button', class: 'welle', onclick: () => a.verlassen() }, 'Raum verlassen')], this.musikknopf())));
     this.zeige('telegramm'); $('#telegramm').scrollTop = 0; setTimeout(() => $('#nochmal')?.focus({ preventScroll: true }), 1800);
   }
 
   /* ---------- Bögen ---------- */
   bogen(titel, inhalt, klasse = '', nach) {
-    const d = $('#blatt'); if (d.open) { this.nachBlatt = null; } this.nachBlatt = nach || null; d.replaceChildren(h('div', { class: 'bogen marke ' + klasse }, h('header', {}, h('h2', {}, titel), h('button', { type: 'button', class: 'klein', 'aria-label': 'Schließen', onclick: () => this.zu() }, zeichen('zu'))), ...inhalt)); if (!d.open) d.showModal(); d.firstChild.scrollTop = 0; eingabe.aktiv = false; eingabe.loslassen();
+    const d = $('#blatt'); if (d.open) { this.nachBlatt = null; } this.nachBlatt = nach || null; d.replaceChildren(h('div', { class: 'bogen marke ' + klasse }, h('header', {}, h('h2', {}, titel), h('button', { type: 'button', class: 'klein', 'aria-label': 'Schließen', onclick: () => this.zu() }, zeichen('zu'))), ...inhalt)); if (!d.open) d.showModal(); d.querySelector('.anhaenger.gross')?.focus({ preventScroll: true }); d.firstChild.scrollTop = 0; eingabe.aktiv = false; eingabe.loslassen();
   }
   zu() { const d = $('#blatt'); if (d.open) d.close(); eingabe.aktiv = this.schirm === 'spiel'; eingabe.umlegen = null; }
   frage(titel, text, ja, tu, nein = 'Doch nicht', nach) { this.bogen(titel, [h('p', {}, text), h('div', { class: 'taten' }, h('button', { type: 'button', class: 'anhaenger', onclick: () => { this.zu(); tu(); } }, ja), h('button', { type: 'button', class: 'welle', onclick: () => this.zu() }, nein))], 'schmal', nach); }
@@ -221,9 +220,9 @@ export class Ui {
       h('h3', {}, 'Tasten'), h('p', { stil: 'margin-bottom:9px' }, 'Wer allein spielt, darf beide Hälften benutzen. Zu zweit nimmt jeder eine.'), tasten, h('div', { class: 'taten' }, h('button', { type: 'button', class: 'anhaenger', onclick: () => this.zu() }, 'Fertig'), h('button', { type: 'button', class: 'welle', onclick: () => { eingabe.tastenZurueck(); maleTasten(); } }, 'Tasten zurücksetzen'))], '', offen);
   }
   anleitung() {
-    const t = eingabe.tasten, n = (h_, k) => eingabe.tastenname(t[h_][k][0]), k = x => h('kbd', {}, x);
+    const t = eingabe.tasten, n = (h_, k) => eingabe.tastenname(t[h_][k][0]), k = x => h('kbd', {}, x), hand = [h('p', {}, h('b', {}, 'Handy: '), 'Links irgendwo aufsetzen und schieben, rechts sind Bombe und Aktion.')], finger = eingabe.zuletzt === 'finger';
     this.bogen('So geht’s', [h('p', {}, 'Bombe legen, um die Ecke rennen, abwarten. Weiche Blöcke zerfallen, darunter liegen Dinge. Wer als Letzter steht, gewinnt die Runde. Trödeln hilft nicht: Nach Ablauf der Zeit rücken die Wände näher.'),
-      h('h3', {}, 'Steuerung'), h('div', { class: 'handgriffe' }, h('p', {}, k(['hoch', 'links', 'runter', 'rechts'].map(x => n('links', x)).join(' ')), ' laufen, ', k(n('links', 'bombe')), ' Bombe, ', k(n('links', 'aktion')), ' Aktion'), h('p', {}, k(['hoch', 'links', 'runter', 'rechts'].map(x => n('rechts', x)).join(' ')), ' laufen, ', k(n('rechts', 'bombe')), ' Bombe, ', k(n('rechts', 'aktion')), ' Aktion'), h('p', {}, 'Handy: Links irgendwo aufsetzen und schieben, rechts sind Bombe und Aktion. Gamepad: A Bombe, B Aktion.'), h('p', {}, 'Die Aktion macht, was deine Ausrüstung hergibt: Bombe werfen, rollende Bombe anhalten oder aus der Ferne zünden.')),
+      h('h3', {}, 'Steuerung'), h('div', { class: 'handgriffe' }, finger ? hand : null, h('p', {}, k(['hoch', 'links', 'runter', 'rechts'].map(x => n('links', x)).join(' ')), ' laufen, ', k(n('links', 'bombe')), ' Bombe, ', k(n('links', 'aktion')), ' Aktion'), h('p', {}, k(['hoch', 'links', 'runter', 'rechts'].map(x => n('rechts', x)).join(' ')), ' laufen, ', k(n('rechts', 'bombe')), ' Bombe, ', k(n('rechts', 'aktion')), ' Aktion'), finger ? null : hand, h('p', {}, h('b', {}, 'Gamepad: '), 'Kreuz oder Stick läuft, A ist die Bombe, B die Aktion.'), h('p', {}, 'Die Aktion macht, was deine Ausrüstung hergibt: Bombe werfen, rollende Bombe anhalten oder aus der Ferne zünden.')),
       h('h3', {}, 'Was in den Blöcken steckt'), h('ul', { class: 'dinge' }, DINGE.map(d => h('li', {}, dingbild(d.id), h('span', {}, h('b', {}, d.name), d.text)))), h('div', { class: 'taten' }, h('button', { type: 'button', class: 'anhaenger', onclick: () => this.zu() }, 'Verstanden'))], '', this.nachBlatt);
   }
 

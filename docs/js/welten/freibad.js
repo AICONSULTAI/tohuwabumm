@@ -44,7 +44,7 @@ function fest(c, x, y, s, gx, gy, z) {
   voll(c, 'M80 42H95V92Q95 97 90 97H80Z', 'rgba(24,22,62,.32)');
   if (fein) { voll(c, RASTER_FEST, 'rgba(24,22,62,.38)'); }
   const nr = String(((gx * 2 + gy * 3 + ((z * 5) | 0)) % 9) + 1);
-  if (fein) wort(c, nr, 51.5, 71.5, 46, '#E4694F'); wort(c, nr, 49, 70, 46, PAPIER);
+  if (fein) wort(c, nr, 51.5, 61.5, 33, '#E4694F'); wort(c, nr, 49, 60, 33, PAPIER);   // so hoch, dass die Reihe davor die Nummer nicht verdeckt
   c.restore();
 }
 const RASTER_FEST = raster(8, 46, 84, 48, 9, (x, y) => (y - 44) / 50 * 3.2);
@@ -66,12 +66,13 @@ function muster(c, nr, x, y, b, h) {
 const LEHNE = 'M19 38L13-13Q13-24 24-24H76Q87-24 87-13L81 38Z', SITZ = 'M9 34H91V83Q91 94 80 94H20Q9 94 9 83Z', ARM = 'M9 18V58M91 18V58';
 function weich(c, x, y, s, gx, gy, z) {
   auf(c, x, y, s); const fein = s >= 34, nr = (z * 6) | 0, d = TUCH[nr][2];
+  c.fillStyle = 'rgba(30,72,104,.26)'; c.fillRect(0, 0, 100, 100); c.translate(6, 8); c.scale(.88, .88);          // rundum ein Streifen Wasser im Schatten, sonst verschmelzen Nachbarn
   c.translate(3, -2.5); zug(c, LEHNE + SITZ, DRUCK, 7); c.translate(-3, 2.5);
   zug(c, LEHNE + SITZ, TINTE, 8); voll(c, SITZ, '#E6D7B2'); voll(c, LEHNE, '#FFF8E4');
   voll(c, 'M9 82H91V83Q91 94 80 94H20Q9 94 9 83Z', '#BFA97F');
   if (fein) zug(c, 'M12 47H88M12 58H88M12 69H88', '#B49C74', 3);
   muster(c, nr, 24, -27, 52, 65); c.fillStyle = 'rgba(255,250,230,.34)'; c.fillRect(24, -27, 52, 58);   // Lehne: heller, weil sie zum Licht zeigt
-  muster(c, nr, 22, 38, 56, 50); c.fillStyle = 'rgba(70,24,60,.26)'; c.fillRect(22, 38, 56, 7); c.fillRect(22, 80, 56, 8);
+  muster(c, nr, 22, 38, 56, 50); c.fillStyle = 'rgba(255,250,230,.24)'; c.fillRect(22, 38, 56, 50); c.fillStyle = 'rgba(70,24,60,.26)'; c.fillRect(22, 38, 56, 7); c.fillRect(22, 80, 56, 8);
   zug(c, 'M24-27H76V38H78V88H22V38H24Z', TINTE, 3.5); zug(c, 'M19 38H81', TINTE, 3.5);
   if (fein) {
     zug(c, 'M26 93V89M34 94V89M42 93V89M50 94V89M58 93V89M66 94V89M74 93V89', d, 3);

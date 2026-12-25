@@ -18,8 +18,8 @@ const LEITUNGEN_MAX = 14;
 const TEXT = {
   keinServer: 'Der Spielserver antwortet nicht. Versuch es gleich noch einmal.',
   serverWeg: 'Die Verbindung zum Spielserver ist weg.',
-  vermittlung: 'Der Vermittlungsserver antwortet nicht. Versuch es gleich noch einmal.',
-  baustein: 'Der Mehrspieler-Baustein lässt sich nicht laden. Lade die Seite neu.',
+  vermittlung: 'Die Verbindung kommt gerade nicht zustande. Versuch es gleich noch einmal.',
+  baustein: 'Online spielen geht gerade nicht. Lade die Seite neu.',
   browser: 'Dieser Browser kann keine Direktverbindung aufbauen. Nimm einen aktuellen Browser.',
 };
 const fehler = (text, art) => Object.assign(new Error(text), { art });

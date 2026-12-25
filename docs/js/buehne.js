@@ -55,7 +55,7 @@ function kartoffelBild(c, x, y, s, t, u) {
   const heiss = klemme(u, 0, 1), k = 1 + Math.sin(t * (8 + heiss * 22)) * (0.04 + heiss * 0.07);
   c.save(); c.translate(x, y); c.scale(s * k, s * k); c.lineCap = c.lineJoin = 'round';
   for (let i = -1; i < 2; i++) { const p = (t * 1.4 + i * 0.37 + 1) % 1; c.beginPath(); c.moveTo(i * 0.15, -0.24 - p * 0.15); c.quadraticCurveTo(i * 0.15 + 0.08, -0.32 - p * 0.15, i * 0.15, -0.4 - p * 0.15); c.strokeStyle = `rgba(255,255,255,${0.85 * (1 - p)})`; c.lineWidth = 0.05; c.stroke(); }
-  c.beginPath(); c.moveTo(-0.33, 0.02); c.bezierCurveTo(-0.34, -0.22, -0.1, -0.27, 0.05, -0.21); c.bezierCurveTo(0.2, -0.24, 0.37, -0.12, 0.33, 0.06); c.bezierCurveTo(0.32, 0.25, 0.1, 0.25, -0.03, 0.22); c.bezierCurveTo(-0.2, 0.27, -0.33, 0.2, -0.33, 0.02); c.closePath(); fuelle(c, '#d99a4e', UMRISS, Math.max(0.045, 1.2 / s));
+  c.beginPath(); c.moveTo(-0.33, 0.02); c.bezierCurveTo(-0.34, -0.22, -0.1, -0.27, 0.05, -0.21); c.bezierCurveTo(0.2, -0.24, 0.37, -0.12, 0.33, 0.06); c.bezierCurveTo(0.32, 0.25, 0.1, 0.25, -0.03, 0.22); c.bezierCurveTo(-0.2, 0.27, -0.33, 0.2, -0.33, 0.02); c.closePath(); fuelle(c, null, '#fff', 0.2); fuelle(c, '#d99a4e', UMRISS, Math.max(0.045, 1.2 / s));
   c.globalAlpha = heiss * (0.35 + 0.3 * Math.sin(t * 18)); c.fillStyle = '#ff2a12'; c.fill(); c.globalAlpha = 1;
   c.fillStyle = '#7a4a1c'; for (const [a, b] of [[-0.18, 0.11], [0.02, -0.12], [0.2, 0.1]]) { c.beginPath(); c.arc(a, b, 0.032, 0, TAU); c.fill(); }
   c.beginPath(); c.arc(-0.15, -0.09, 0.09, 3.3, 4.8); c.strokeStyle = '#ffe2b0'; c.lineWidth = 0.05; c.stroke(); c.restore();
@@ -110,6 +110,7 @@ export class Buehne {
     const pb = Math.max(60, B - (r.links + r.rechts) * dpr), ph = Math.max(60, H - (r.oben + r.unten) * dpr), s = Math.max(8, Math.floor(Math.min(pb / (w + 2), ph / (h + 2))));
     this.B = B; this.H = H; this.w = w; this.h = h; this.s = s; this.X0 = Math.round(r.links * dpr + (pb - (w + 2) * s) / 2) + s; this.Y0 = Math.round(r.oben * dpr + (ph - (h + 2) * s) / 2) + s;
     this.flaeche = { x: (this.X0 - s) / dpr, y: (this.Y0 - s) / dpr, b: (w + 2) * s / dpr, h: (h + 2) * s / dpr };   // mit Rand, in CSS-Pixeln
+    document.documentElement.style.setProperty('--arena-unten', Math.ceil(this.flaeche.y + this.flaeche.h) + 'px');   // hochkant stehen Meldungen unter der Arena
     this.ue = Math.ceil(s * 0.42); this.zh = this.ue + s + Math.ceil(s * 0.06); this.luft = Math.ceil(s * 0.2);
     this.bilder.clear(); this.feldBild = new Uint8Array(w * h); this.durch = new Float32Array(w * h); this.hinten = new Uint8Array(w * h); this.zeilen = Array.from({ length: h + 2 }, () => []); this.sprossMax.clear(); this.landet.clear(); this.schriftart = getComputedStyle(cv).fontFamily || 'sans-serif';
     const g = this.grund; g.width = B + 2 * this.luft; g.height = H + 2 * this.luft; this.gc = g.getContext('2d', { alpha: false });
@@ -337,7 +338,8 @@ export class Buehne {
   /* ----- Schilder und Texte ----- */
   malNamen(z, ids, anfang, teams) {
     const { s, X0, Y0, dpr } = this, gross = s / dpr >= 34; if (!anfang && !gross) return; const px = Math.round(klemme(s * 0.27, 10 * dpr, 15 * dpr));
-    for (const p of z.spieler) { if (!p.lebt || !p.name || (ids.includes(p.id) && (anfang || ids.length < 2)) || (!anfang && p.ki >= 0)) continue; const f = FARBEN[p.farbe] || FARBEN[0], team = teams && TEAMS[p.team]; this.setz(this.schild(p.name, px, '#ffffff', f.zeichen, null, team ? team.farbe : f.id === 'kohle' ? f.hell : f.voll), X0 + (p.x + 0.5) * s, Y0 + (p.y - 0.72) * s, anfang ? 1 : 0.8); }
+    for (const p of z.spieler) { if (!p.lebt || !p.name || (ids.includes(p.id) && (anfang || ids.length < 2)) || (!anfang && p.ki >= 0)) continue; const f = FARBEN[p.farbe] || FARBEN[0], team = teams && TEAMS[p.team], k = this.schild(p.name, px, '#ffffff', f.zeichen, null, team ? team.farbe : f.id === 'kohle' ? f.hell : f.voll), halb = Math.min(k.width / 2, this.w * s / 2);
+      this.setz(k, klemme(X0 + (p.x + 0.5) * s, X0 + halb, X0 + this.w * s - halb), Y0 + (p.y - 0.72) * s, anfang ? 1 : 0.8); }
   }
   malDuBist(eigene, z) {
     const { c, s, X0, Y0, t, dpr } = this, aus = klemme((100 - z.tick) / 20, 0, 1), px = Math.round(klemme(s * 0.4, 15 * dpr, 24 * dpr));
@@ -359,13 +361,14 @@ export class Buehne {
     }
   }
   malWarnung(q) {
-    const texte = WARNUNG[q.art]; if (!texte) return; const { c, s, X0, Y0, w, h, t, dpr, B } = this, r = q.r | 0, px = Math.round(klemme(Math.min(s * 0.72, B * 0.055), 17 * dpr, 40 * dpr)), an = 0.5 + 0.5 * Math.sin(t * 9);
+    const texte = WARNUNG[q.art]; if (!texte) return; const { c, s, X0, Y0, w, h, t, dpr, B } = this, r = q.r | 0, px = Math.round(klemme(Math.min(s * 0.72, B * 0.055, Y0 * 0.5), 13 * dpr, 40 * dpr)), an = 0.5 + 0.5 * Math.sin(t * 9);
     if (r) { /* laufende Winkel auf der Seite, von der es kommt */
       const waag = r === 2 || r === 4, n = waag ? h : w, d = r === 2 || r === 3 ? 1 : -1, a = s * 0.3; c.lineCap = c.lineJoin = 'round';
       for (let k = 0; k < n; k += 2) for (let j = 0; j < 3; j++) { const v = (j + t * 2.2) % 3, l = (d > 0 ? -1 + v * 0.75 : (waag ? w : h) - v * 0.75) + 0.5, x = X0 + (waag ? l : k + 0.5) * s, y = Y0 + (waag ? k + 0.5 : l) * s; c.globalAlpha = Math.sin(v / 3 * Math.PI); c.beginPath(); if (waag) { c.moveTo(x - d * a * 0.5, y - a); c.lineTo(x + d * a * 0.5, y); c.lineTo(x - d * a * 0.5, y + a); } else { c.moveTo(x - a, y - d * a * 0.5); c.lineTo(x, y + d * a * 0.5); c.lineTo(x + a, y - d * a * 0.5); } fuelle(c, null, UMRISS, s * 0.26); fuelle(c, null, '#ffe14a', s * 0.15); }
       c.globalAlpha = 1;
     }
-    const k = this.schild((q.art === 'dunkel' || !r ? texte[0] : texte[r]) || texte[0], px, UMRISS, null, '#ffe14a'), y = Math.max(k.height * 0.6, Y0 - s * 0.5), g = 1 + an * 0.05, b = k.width * g, H = k.height * g, x = X0 + w * s / 2;
+    const k = this.schild((q.art === 'dunkel' || !r ? texte[0] : texte[r]) || texte[0], px, UMRISS, null, '#ffe14a'), g = 1 + an * 0.05, b = k.width * g, H = k.height * g, y = Math.max(H / 2 + px * 0.16, Y0 - H / 2 - px * 0.2),   // über dem Spielfeld, die oberste Reihe bleibt frei
+      x = X0 + w * s / 2;
     c.fillStyle = UMRISS; c.beginPath(); c.roundRect(x - b / 2 - px * 0.16, y - H / 2 - px * 0.16, b + px * 0.32, H + px * 0.32, H); c.fill(); this.setz(k, x, y, 1, g);
   }
 
@@ -433,7 +436,7 @@ function richte(canvas) {
   const c = canvas.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.clearRect(0, 0, canvas.width, canvas.height); return c;
 }
 export function malFigur(canvas, weltId, { farbe = 0, hut: h = 0, blick = 3, t = 0, stimmung = 'normal', gang = -1, u = 0 } = {}) {
-  const c = richte(canvas), w = BILDER[weltId] || BILDER.teich, B = canvas.width, H = canvas.height, s = Math.min(B / 1.2, H / 1.72), cx = B / 2, cy = H - s * 0.52;
+  const c = richte(canvas), w = BILDER[weltId] || BILDER.teich, B = canvas.width, H = canvas.height, s = Math.min(B / 1.2, H / (stimmung === 'jubel' ? 2.02 : 1.72)), cx = B / 2, cy = H - s * 0.52;
   c.fillStyle = 'rgba(12,8,30,.25)'; c.beginPath(); c.ellipse(cx, cy + s * 0.36, s * 0.38, s * 0.12, 0, 0, TAU); c.fill();
   c.save(); w.figur(c, cx, cy, s, { farbe: typeof farbe === 'object' ? farbe : FARBEN[farbe] || FARBEN[0], hut: h, blick, gang, t, z: 0.5, stimmung, u }); c.restore();
 }
