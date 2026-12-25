@@ -1,0 +1,5 @@
+/* Gasoek One (The Gasoek Project Authors) und Familjen Grotesk (The Familjen Grotesk Project Authors),
+   beide unter der SIL Open Font License 1.1. Wortlaut der Lizenz: schriften/*.OFL.txt */
+@font-face { font-family: 'Gasoek'; src: url(schriften/gasoek-one.woff2) format('woff2'); font-weight: 400; font-display: swap; }
+@font-face { font-family: 'Familjen'; src: url(schriften/familjen-400.woff2) format('woff2'); font-weight: 400; font-display: swap; }
+@font-face { font-family: 'Familjen'; src: url(schriften/familjen-700.woff2) format('woff2'); font-weight: 700; font-display: swap; }

@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Tohuwabumm</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#3DBE7B">
+<meta name="description" content="Bomben legen, wegrennen, wundern: ein Arena-Spiel für ein bis acht Figuren in acht unmöglichen Welten. Im Browser, auf Handy und Laptop.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Tohuwabumm">
+<meta property="og:locale" content="de_DE">
+<meta property="og:title" content="Schöne Grüße aus dem Tohuwabumm">
+<meta property="og:description" content="Bis zu acht Leute, acht unmögliche Welten, sehr viele Bomben. Läuft im Browser, auf Handy und Laptop.">
+<meta property="og:url" content="https://aiconsultai.github.io/tohuwabumm/">
+<meta property="og:image" content="https://aiconsultai.github.io/tohuwabumm/bilder/vorschau.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Großbuchstaben-Postkarte: TOHUWABUMM, in jedem Buchstaben eine andere Welt">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Tohuwabumm">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="icon" type="image/png" href="bilder/favicon-64.png">
+<link rel="apple-touch-icon" href="bilder/apfel-180.png">
+<link rel="manifest" href="app.webmanifest">
+<link rel="preload" href="css/schriften/gasoek-one.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/schriften.css?v=ddbdf9bb">
+<link rel="stylesheet" href="css/stil.css?v=778e7321">
+<!-- importmap:anfang -->
+<script type="importmap">
+{
+ "imports": {
+  "./js/bewegung.js": "./js/bewegung.js?v=56c4ea17",
+  "./js/buehne.js": "./js/buehne.js?v=f724c827",
+  "./js/dingbilder.js": "./js/dingbilder.js?v=da3dc204",
+  "./js/effekte.js": "./js/effekte.js?v=28296f05",
+  "./js/eigenheiten.js": "./js/eigenheiten.js?v=5975b259",
+  "./js/eingabe.js": "./js/eingabe.js?v=6b1eef7e",
+  "./js/huete.js": "./js/huete.js?v=244c1cb7",
+  "./js/karten.js": "./js/karten.js?v=e3d66e0b",
+  "./js/ki.js": "./js/ki.js?v=e06d1305",
+  "./js/konfig.js": "./js/konfig.js?v=17e46824",
+  "./js/lieder.js": "./js/lieder.js?v=b07be4eb",
+  "./js/match.js": "./js/match.js?v=531a5756",
+  "./js/netz.js": "./js/netz.js?v=1a2b6663",
+  "./js/post.js": "./js/post.js?v=8ff27f18",
+  "./js/qr.js": "./js/qr.js?v=6de268fe",
+  "./js/regeln.js": "./js/regeln.js?v=d796e455",
+  "./js/schriftzug.js": "./js/schriftzug.js?v=191302da",
+  "./js/sim.js": "./js/sim.js?v=9123da00",
+  "./js/sitzung.js": "./js/sitzung.js?v=b0f47596",
+  "./js/speicher.js": "./js/speicher.js?v=7696adbf",
+  "./js/ton.js": "./js/ton.js?v=664b8dff",
+  "./js/ui.js": "./js/ui.js?v=8b1e1373",
+  "./js/welten.js": "./js/welten.js?v=e1915b0a",
+  "./js/welten/finanzamt.js": "./js/welten/finanzamt.js?v=aaf31d58",
+  "./js/welten/freibad.js": "./js/welten/freibad.js?v=3b02c1e4",
+  "./js/welten/index.js": "./js/welten/index.js?v=16f12154",
+  "./js/welten/kuehlschrank.js": "./js/welten/kuehlschrank.js?v=68ca0bdd",
+  "./js/welten/mond.js": "./js/welten/mond.js?v=b6140ec3",
+  "./js/welten/schrebergarten.js": "./js/welten/schrebergarten.js?v=46928909",
+  "./js/welten/teich.js": "./js/welten/teich.js?v=42517c00",
+  "./js/welten/waschsalon.js": "./js/welten/waschsalon.js?v=d6afe6d8",
+  "./js/welten/wohnzimmer.js": "./js/welten/wohnzimmer.js?v=6e3ee417"
+ }
+}
+</script>
+<link rel="modulepreload" href="js/bewegung.js?v=56c4ea17">
+<link rel="modulepreload" href="js/buehne.js?v=f724c827">
+<link rel="modulepreload" href="js/dingbilder.js?v=da3dc204">
+<link rel="modulepreload" href="js/effekte.js?v=28296f05">
+<link rel="modulepreload" href="js/eigenheiten.js?v=5975b259">
+<link rel="modulepreload" href="js/eingabe.js?v=6b1eef7e">
+<link rel="modulepreload" href="js/huete.js?v=244c1cb7">
+<link rel="modulepreload" href="js/karten.js?v=e3d66e0b">
+<link rel="modulepreload" href="js/ki.js?v=e06d1305">
+<link rel="modulepreload" href="js/konfig.js?v=17e46824">
+<link rel="modulepreload" href="js/lieder.js?v=b07be4eb">
+<link rel="modulepreload" href="js/match.js?v=531a5756">
+<link rel="modulepreload" href="js/netz.js?v=1a2b6663">
+<link rel="modulepreload" href="js/post.js?v=8ff27f18">
+<link rel="modulepreload" href="js/qr.js?v=6de268fe">
+<link rel="modulepreload" href="js/regeln.js?v=d796e455">
+<link rel="modulepreload" href="js/schriftzug.js?v=191302da">
+<link rel="modulepreload" href="js/sim.js?v=9123da00">
+<link rel="modulepreload" href="js/sitzung.js?v=b0f47596">
+<link rel="modulepreload" href="js/speicher.js?v=7696adbf">
+<link rel="modulepreload" href="js/ton.js?v=664b8dff">
+<link rel="modulepreload" href="js/ui.js?v=8b1e1373">
+<link rel="modulepreload" href="js/welten.js?v=e1915b0a">
+<link rel="modulepreload" href="js/welten/finanzamt.js?v=aaf31d58">
+<link rel="modulepreload" href="js/welten/freibad.js?v=3b02c1e4">
+<link rel="modulepreload" href="js/welten/index.js?v=16f12154">
+<link rel="modulepreload" href="js/welten/kuehlschrank.js?v=68ca0bdd">
+<link rel="modulepreload" href="js/welten/mond.js?v=b6140ec3">
+<link rel="modulepreload" href="js/welten/schrebergarten.js?v=46928909">
+<link rel="modulepreload" href="js/welten/teich.js?v=42517c00">
+<link rel="modulepreload" href="js/welten/waschsalon.js?v=d6afe6d8">
+<link rel="modulepreload" href="js/welten/wohnzimmer.js?v=6e3ee417">
+<!-- importmap:ende -->
+<script type="module" src="js/main.js?v=37e44c15"></script>
+</head>
+<body data-schirm="titel">
+<canvas id="arena" aria-label="Spielfeld"></canvas>
+
+<main id="titel" class="schirm post">
+  <header class="grusskarte">
+    <p class="gruss">Schöne Grüße aus dem</p>
+    <h1><span class="nurlesen">Tohuwabumm</span><canvas id="schriftzug" aria-hidden="true"></canvas></h1>
+  </header>
+  <div class="absender">
+    <div id="titelfigur" class="figurwahl"></div>
+    <div class="angaben">
+      <div class="zeile"><label for="name">Absender</label><span class="eingabe"><input id="name" maxlength="14" autocomplete="off" spellcheck="false" enterkeyhint="done"><button type="button" id="namewuerfeln" class="klein" aria-label="Anderen Namen vorschlagen" title="Anderer Name"></button></span></div>
+      <div class="zeile"><span class="beschriftung" id="farbname">Farbe</span><div id="titelfarben" class="farben" role="radiogroup" aria-label="Farbe"></div></div>
+    </div>
+    <div class="abfahrt">
+      <button type="button" id="allein" class="anhaenger gross">Allein loslegen</button>
+      <button type="button" id="eroeffnen" class="anhaenger">Raum eröffnen</button>
+      <form id="mitspielen"><label for="code">Raumcode</label><input id="code" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD" enterkeyhint="go"><button class="anhaenger">Mitspielen</button></form>
+    </div>
+  </div>
+  <nav class="fuss" id="titelfuss" aria-label="Weiteres"></nav>
+</main>
+
+<main id="raum" class="schirm post" hidden></main>
+
+<section id="spiel" hidden aria-label="Spiel">
+  <div id="flaeche"></div>
+  <div id="punktestand"></div>
+  <div id="uhr" role="timer" aria-label="Restzeit"></div>
+  <div id="ausruestung" aria-label="Deine Ausrüstung"></div>
+  <div id="spielknoepfe"></div>
+  <div id="finger" aria-hidden="true">
+    <div id="stick"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="57" fill="var(--grund)" fill-opacity=".55" stroke="var(--tinte)" stroke-width="3"/><path class="r1" d="M60 10l13 17H47z"/><path class="r2" d="M110 60l-17 13V47z"/><path class="r3" d="M60 110l13-17H47z"/><path class="r4" d="M10 60l17 13V47z"/></svg><i id="knauf"></i></div>
+    <button type="button" id="fbombe" data-knopf="bombe" tabindex="-1"></button>
+    <button type="button" id="faktion" data-knopf="aktion" tabindex="-1"></button>
+  </div>
+  <div id="ansage" aria-live="polite"></div>
+  <p id="meldung" role="status"></p>
+  <div id="sprueche" hidden></div>
+</section>
+<section id="telegramm" class="schirm post" hidden aria-label="Ergebnis"></section>
+
+<dialog id="blatt"></dialog>
+<p id="zettel" role="alert" hidden></p>
+<noscript><p style="padding:2rem">Ohne JavaScript bleiben die Bomben in der Schublade.</p></noscript>
+</body>
+</html>
