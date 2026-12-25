@@ -73,6 +73,7 @@ export const CFG = {
   modus: 'alle',            // alle | teams (2 Teams) | menschen (alle Menschen gegen die Computer) | reise (Story, siehe reise/)
   etappe: 0,                // Reise: Nummer der Etappe, bei der es losgeht (0..31)
   begleiter: 0,             // Reise: so viele Computer kommen mit (0..3)
+  siegel: '',               // Reise: Siegel des Gastgebers je Etappe ('0' offen, '1'..'3'), nur zur Anzeige bei den Gästen
   fuellen: 4,               // mit Computern auf so viele Figuren auffüllen (0 = keine)
   staerke: 1,               // Computer: 0 Schlafmütze, 1 Nachbar, 2 Nervensäge. Auf der Reise: 0 gemütlich, 1 normal, 2 happig
   dinge: 1,                 // 0 wenig, 1 normal, 2 viel
