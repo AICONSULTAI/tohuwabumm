@@ -1,6 +1,6 @@
 /* Reise: Kern der Etappen. Endgegner im Einzelnen prüfen die Tests ihrer Kapitel. */
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { Sim } from '../docs/js/sim.js'; import { CFG, DING, FELD, TAT, arenaFuer, sek } from '../docs/js/konfig.js'; import { ETAPPEN, KAPITEL, EPILOG, ZIELE } from '../docs/js/reise/etappen.js'; import { WELTIDS } from '../docs/js/welten.js';
+import { Sim } from '../docs/js/sim.js'; import { CFG, DING, FELD, TAT, arenaFuer, sek, wuerfel } from '../docs/js/konfig.js'; import { ETAPPEN, KAPITEL, EPILOG, ZIELE } from '../docs/js/reise/etappen.js'; import { WELTIDS } from '../docs/js/welten.js';
 
 const etappe = (ziel, mehr = {}) => ({ ...ETAPPEN[0], ziel, soll: 3, viecher: [0, 0, 0], nachschub: null, eigenheit: false, regel: null, start: { bomben: 1, weite: 2, tempo: 1 }, ...mehr });
 function baue(E, n = 1, cfg = {}) {
@@ -55,4 +55,15 @@ test('Zonen: erst Ankündigung, dann tödlich, dann vorbei; Berührung mit Viech
 test('Nach dem Sieg passiert niemandem mehr etwas', () => { const s = baue(etappe('halte', { soll: 99 })), p = s.zustand.spieler[0]; s.entscheide(true); assert.equal(s.toete(p), false); assert.equal(s.triff(p), false); laufe(s, sek(4)); assert.ok(s.vorbei && s.geschafft && p.lebt); });
 test('Gleiche Saat, gleiche Eingaben: gleiche Etappe', () => {
   const spur = () => { const s = baue(ETAPPEN[6], 3, { saat: 99 }); for (let k = 0; k < 1500; k++) s.schritt({ 0: { r: (k >> 5) % 5, b: k % 90 === 0 }, 1: { r: (k >> 4) % 5, b: k % 130 === 0 }, 2: { r: 0 } }); return JSON.stringify(s.zustand); }; assert.equal(spur(), spur());
+});
+test('Kein Brief geht verloren, der Briefkasten bleibt frei, egal was die Welt anstellt', () => {
+  for (const E of ETAPPEN) if (E.ziel === 'briefe' || E.ziel === 'ausgang') for (const n of [1, 4]) {
+    const s = baue(E, n, { saat: 40 + E.nr * 3 + n }), z = s.zustand, w = wuerfel(E.nr * 9 + n), r = new Array(n).fill(0);
+    for (let k = 0; k < sek(70) && !s.vorbei; k++) {
+      const e = {}; for (let i = 0; i < n; i++) { z.spieler[i].schutz = 60; if (w() < 0.08) r[i] = 1 + w.zahl(4); e[i] = { r: r[i], b: w() < 0.03 }; } s.schritt(e); s.nimmEreignisse();
+      if (k % 20) continue; const R = z.reise;
+      if (E.ziel === 'briefe') { const offen = z.dinge.filter(d => d.art === DING.brief), zu = [...s.versteckt].filter((a, i) => a === DING.brief && z.feld[i] === FELD.WEICH).length; assert.equal(R.da + offen.length + zu, R.soll, `Etappe ${E.nr}, ${n} Leute, ${(k / 60).toFixed(1)} s`); for (const d of offen) assert.equal(z.feld[d.i], FELD.LEER, 'Brief zugewachsen ' + E.nr); }
+      else assert.equal(z.feld[s.reise._kastenIn], R.offen ? FELD.LEER : FELD.WEICH, `Briefkasten ${E.nr}, ${n} Leute`);
+    }
+  }
 });
