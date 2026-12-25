@@ -9,9 +9,12 @@ import { vorhersage } from './eigenheiten.js';
 
 const SCHEIBE = 6, SCHEIBEN = 32, SICHT = SCHEIBE * SCHEIBEN, MAXF = 260, NIE = 30000, STROM = 1.25;
 
-/* Was die drei Stärken unterscheidet. takt: Schritte zwischen zwei Plänen; reaktion: so alt muss eine fremde Bombe sein,
-   bevor sie auffällt; puffer: Sicherheitsabstand in Schritten; blind: Anteil übersehener Bomben (auffällig erst bei spaet Restschritten, gegen Rundenende um muede mehr); irrt: Fehler beim Schätzen
-   des Zünders; leicht: Anteil der Bomben ohne Fluchtprüfung; ruhe: Pause zwischen zwei Bomben; fallen: rechnet Gegnern den Fluchtweg ab */
+/* Was die drei Stärken unterscheidet (Zeiten in Schritten, Anteile 0..1):
+   takt zwischen zwei Plänen; reaktion: so alt muss eine fremde Bombe sein, bevor sie auffällt; puffer: Sicherheitsabstand;
+   blind: übersehene Bomben, sie fallen erst spaet Schritte vor dem Knall auf, gegen Rundenende werden es um muede mehr;
+   irrt: Schätzfehler beim Zünder; leicht: Bomben ohne Fluchtprüfung; ruhe: Pause zwischen zwei Bomben; jagd: Zug zum Gegner;
+   fallen: sucht Plätze, die dem Gegner den Ausweg nehmen; enge: bombt, wenn ihm höchstens so viele Auswege bleiben; druck: bombt in seiner Nähe;
+   rausch: Zufall in der Zielwahl; traeumt: steht kurz herum; verzug: Trödeln nach dem Legen; umkehr: Zögern beim Wenden; trick: Treten und Werfen */
 export const KOENNEN = [
   { takt: 15, reaktion: 34, puffer: 5, blind: 0.2,  spaet: 36, muede: 0.25, irrt: 16, leicht: 0.05,  ruhe: [100, 260], jagd: 0.12, fallen: 0,    enge: 0, druck: 0.22, rausch: 0.4,  traeumt: 0.10, verzug: 12, umkehr: 15, trick: 0 },
   { takt: 10, reaktion: 26, puffer: 8, blind: 0.12, spaet: 36, muede: 0.25, irrt: 7,  leicht: 0.008, ruhe: [25, 90],   jagd: 0.8,  fallen: 0.6,  enge: 3, druck: 0.7, rausch: 0.16, traeumt: 0.012, verzug: 7, umkehr: 9,  trick: 0.3 },
@@ -69,9 +72,9 @@ function haelt(z, x, y, r, b) {
 /* Strömung im Teich: liegende Bomben wandern ab dem 20. Schritt alle 42 Schritte ein Feld weiter. Vor einer Figur
    bleiben sie liegen; ob die dann noch da steht, weiß keiner, also gilt auch das Feld davor als Gefahr (stau) */
 let stau = -1, fahrt = null;
-function treibe(z, x, y, t, alter) {
+function treibe(z, x, y, t, alter, g) {
   stau = -1; fahrt = [y * W + x, 0];
-  if (z.welt === 'teich' && z.eigenheit) for (let u = Math.max(0, 20 - alter); u + 21 < t; u += 42) {
+  if (z.welt === 'teich' && z.eigenheit) for (let u = g ? (g.u < 0.5 ? -g.u : 1 - g.u) * 42 : Math.max(0, 20 - alter); u + 21 < t; u += 42) {   // g: Teilstrecke, die schon geglitten ist
     const r = z.boden[y * W + x], X = x + RX[r], Y = y + RY[r]; if (!(r >= 1 && r <= 4) || belegt(z, X, Y, null)) break;
     if (stau < 0) for (const p of z.spieler) if (p.lebt && Math.abs(p.x - X) + Math.abs(p.y - Y) < 0.9) { stau = y * W + x; break; }
     zu[y * W + x] |= spanne(0, u + 24); x = X; y = Y; fahrt.push(y * W + x, u + 21);
@@ -97,14 +100,14 @@ function baueKarte(z, o) {
         zu[y * W + x] |= spanne(n * je - 6, (n + 1) * je); x += RX[r]; y += RY[r]; l.push(y * W + x, (n + 0.5) * je);
       }
     } else if (z.eigenheit || z.regel === 'beine') {
-      const i = treibe(z, x, y, t, b.zuender - b.rest); x = i % W; y = (i / W) | 0; l = fahrt; if (stau >= 0) nimm(stau, t, weite, b.stachel);
+      const i = treibe(z, x, y, t, b.zuender - b.rest, b.gleit); x = i % W; y = (i / W) | 0; l = fahrt; if (stau >= 0) nimm(stau, t, weite, b.stachel);
       if (z.warnung && z.warnung.r && z.warnung.rest < t) { const v = vorhersage(z, b); if (v.x !== x || v.y !== y) { nimm(y * W + x, t, weite, b.stachel); const h = haelt(z, x, y, z.warnung.r, b); if (h >= 0) nimm(h, t, weite, b.stachel); } zu[y * W + x] |= spanne(0, z.warnung.rest + 12); x = v.x; y = v.y; if (l && l[l.length - 1] <= z.warnung.rest) l.push(y * W + x, z.warnung.rest + 14); }
       if (z.regel === 'beine') { if (b.gleit) { x = b.gleit.x1; y = b.gleit.y1; } if (t > 45) weite++; }   // läuft wahllos herum: Abstand halten
     }
     nimm(y * W + x, t, weite, b.stachel, l);
     if (b.fern && o.fremdFern !== undefined && b.besitzer !== o.fremdFern) (fern ||= []).push(bn - 1);
   }
-  if (o.plus) for (const b of o.plus) { nimm(z.eigenheit ? treibe(z, b.i % W, (b.i / W) | 0, b.t, 0) : b.i, b.t, b.weite, b.stachel, z.eigenheit ? fahrt : null); if (z.eigenheit && stau >= 0) nimm(stau, b.t, b.weite, b.stachel); }
+  if (o.plus) for (const b of o.plus) { nimm(z.eigenheit ? treibe(z, b.i % W, (b.i / W) | 0, b.t, 0) : b.i, b.t, b.weite + (z.regel === 'beine' && b.t > 45 ? 1 : 0), b.stachel, z.eigenheit ? fahrt : null); if (z.eigenheit && stau >= 0) nimm(stau, b.t, b.weite, b.stachel); }
   for (const p of z.spieler) if (p.lebt && p.kartoffel && p.id !== o.fremdFern) for (const b of z.bomben) if (b.art === 1 && b.rest < 70) nimm(Math.round(p.y) * W + Math.round(p.x), b.rest, b.weite + 1, 0);
   for (;;) {                                                              // in der Reihenfolge der Explosionen, Ketten ziehen vor
     let k = -1; for (let j = 0; j < bn; j++) if (!bf[j] && bt[j] < SICHT && (k < 0 || bt[j] < bt[k])) k = j;
