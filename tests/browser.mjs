@@ -28,6 +28,7 @@ try {
   const code = await laptop.evaluate(() => location.hash.slice(1)); console.log(`ok  Raum ${code} steht (${DIREKT ? 'direkt' : 'Server'})`);
   await quer.goto(url + '#' + code); await warteAuf(quer, 'raum', 30000); console.log('ok  Handy quer kommt über den Link in den Raum');
   await hoch.goto(url); await hoch.fill('#code', code.toLowerCase()); await hoch.click('#mitspielen button'); await warteAuf(hoch, 'raum', 30000); console.log('ok  Handy hochkant tippt den Code ein');
+  const platz = s => s.evaluate(() => window.tohuwabumm.app.sitzung.ids[0]), alt = await platz(quer); await quer.reload(); await warteAuf(quer, 'raum', 30000); assert.equal(await platz(quer), alt, 'nach dem Neuladen ein anderer Platz'); console.log('ok  Neuladen behält den Platz');
   for (const s of seiten) await s.waitForFunction(() => ['Laptop-Lotte', 'Quer-Kurt', 'Hoch-Heidi'].every(n => document.querySelector('#raum').textContent.includes(n) || [...document.querySelectorAll('#raum input')].some(i => i.value === n)), null, { timeout: 10000 }); console.log('ok  alle sehen alle');
   assert.equal(await quer.locator('[data-k=los]').count(), 0, 'nur der Gastgeber darf starten'); await foto(laptop, '2-raum-laptop'); await foto(quer, '2-raum-quer'); await foto(hoch, '2-raum-hoch');
 
@@ -48,6 +49,8 @@ try {
   }
   assert.ok(fertig, 'Partie kommt auf allen Geräten zum Ergebnis: ' + (await Promise.all(seiten.map(schirm))).join(', ')); await pause(1200); for (const s of seiten) await foto(s, '5-telegramm-' + s.name); console.log('ok  Ergebnis auf allen Geräten');
   await laptop.click('#nochmal'); for (const s of seiten) await warteAuf(s, 'spiel'); console.log('ok  Nochmal startet bei allen'); await pause(3800);
+  const solo = await geraet('Solo-Susi', 3, { viewport: { width: 1000, height: 700 } }); await solo.goto(url); await solo.click('#allein'); await warteAuf(solo, 'raum'); await solo.click('[data-k=los]'); await warteAuf(solo, 'spiel'); await pause(400); await solo.keyboard.press('Escape'); await solo.click('text=Partie verlassen'); await pause(400);
+  assert.deepEqual(await solo.evaluate(() => [window.tohuwabumm.app.sitzung.lobby.pause, window.tohuwabumm.eingabe.aktiv]), [true, false]); await solo.close(); seiten.splice(seiten.indexOf(solo), 1); console.log('ok  Rückfrage beim Verlassen hält die Partie an');
   await quer.close(); await pause(2500); assert.equal(await schirm(laptop), 'spiel'); assert.equal(await schirm(hoch), 'spiel'); console.log('ok  ein Handy fällt aus, die anderen spielen weiter');
   await laptop.close(); await warteAuf(hoch, 'titel', 45000); const zettel = await hoch.locator('#zettel').textContent(); assert.ok(zettel.length > 5, 'Erklärung fehlt'); console.log('ok  Gastgeber weg, der Gast erfährt es: „' + zettel + '“'); await foto(hoch, '6-gastgeber-weg');
   assert.deepEqual(fehler, [], 'Fehler in der Konsole'); console.log('ok  keine Fehler in den Konsolen'); ende = 0;

@@ -47,7 +47,7 @@ const app = {
     try { await navigator.clipboard.writeText(url); ui.zettel('Link kopiert. Kleb ihn irgendwo hin, wo Leute sind.'); } catch { ui.zettel(url, 12000); }
   },
   /* Zweiter Mensch am selben Gerät: Teilen sich zwei die Tastatur, bekommt der erste die linke Hälfte */
-  platzNeu(geraet) { const n = this.sitzung.ids.length; if (n >= MAX_PLAETZE) return; this.sitzung.befehl('platzNeu', { ...this.profile[n] }); this.geraete.push(geraet); this.teile(); },
+  platzNeu(geraet) { const n = this.sitzung.ids.length; if (n >= MAX_PLAETZE) return; this.sitzung.befehl('platzNeu', { ...this.profile[n] }); if (this.sitzung.ids.length === n) { ui.zettel('Hier passt gerade niemand mehr dazu.'); return; } this.geraete.push(geraet); this.teile(); },
   platzWeg(k) { this.sitzung.befehl('platzWeg', k); this.geraete.splice(k, 1); this.profile.push(...this.profile.splice(k, 1)); this.teile(); },
   teile() { this.geraete[0] = this.geraete.includes('rechts') ? 'links' : 'alle'; eingabe.setzeGeraete(this.geraete); },
   starte() { this.befehl('start'); ton.klick(); },
@@ -91,7 +91,7 @@ function takt(dt) {
 }
 function phasen() {
   const s = app.sitzung; if (!s) { ton.musik('titel'); return; } const l = s.lobby, p = l.phase;
-  if (p !== app.phase || l.runde !== app.runde) { const neu = p !== app.phase; app.phase = p; app.runde = l.runde; bremse.neu(); if (p === 'lobby') { ui.zu(); ui.zeige('raum'); app.sig = ''; wach(false); } else if (p === 'sieger') { clearTimeout(app.tg); ui.zu(); ui.telegramm(s); } else { if (p === 'start') { ui.neueRunde(); buehne.setzeWelt(l.welt); if (neu) document.activeElement?.blur(); } ui.zeige('spiel'); raender(); wach(true); } }
+  if (p !== app.phase || l.runde !== app.runde) { const neu = p !== app.phase, ausRaum = app.phase === 'lobby' || app.phase === 'sieger'; app.phase = p; app.runde = l.runde; bremse.neu(); if (p === 'lobby') { ui.zu(); ui.zeige('raum'); app.sig = ''; wach(false); } else if (p === 'sieger') { clearTimeout(app.tg); ui.zu(); ui.telegramm(s); } else { if (ausRaum) ui.zu(); if (p === 'start') { ui.neueRunde(); buehne.setzeWelt(l.welt); if (neu) document.activeElement?.blur(); } ui.zeige('spiel'); raender(); wach(true); } }
   ton.musik(p === 'lobby' ? 'titel' : p === 'sieger' ? 'sieger' : l.welt);
 }
 /* Kommt ein Gerät im Spiel nicht mit, malt die Bühne für den Rest dieser Sitzung sparsam. Nur in diese Richtung und nur einmal:
@@ -116,7 +116,7 @@ let wecker = null; document.addEventListener('visibilitychange', () => {
   const s = app.sitzung; if (document.hidden) { if (s && !s.code && s.lobby.phase === 'spiel' && !$('#blatt').open) ui.menue(); if (s?.code && !wecker) try { wecker = new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),33)'], { type: 'text/javascript' }))); let v = performance.now(); wecker.onmessage = () => { const n = performance.now(); takt(Math.min(0.25, (n - v) / 1000)); v = n; }; } catch { wecker = null; } }
   else { wecker?.terminate(); wecker = null; alt = performance.now(); if (ui.schirm === 'spiel') wach(true); }
 });
-addEventListener('pagehide', e => { if (!e.persisted) app.sitzung?.schliessen(); });
+addEventListener('pagehide', e => { if (!e.persisted) app.sitzung?.schliessen(true); });   // true: Mitspieler merkt sich seinen Platz fürs Neuladen
 for (const n of ['pointerdown', 'keydown', 'touchend']) addEventListener(n, () => ton.wecke(), { capture: true, passive: true });
 document.addEventListener('click', e => { if (e.target.closest('button')) ton.klick(); });
 

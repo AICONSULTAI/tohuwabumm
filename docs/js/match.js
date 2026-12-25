@@ -43,7 +43,7 @@ export class Match {
   get teamspiel() { return this.cfg.modus !== 'alle'; }
   finde(id) { return this.spieler.find(p => p.id === id) || null; }
   menschen() { return this.spieler.filter(p => p.uid); }
-  _neueId() { let i = 0; while (this.spieler.some(p => p.id === i)) i++; return i; }
+  _neueId() { let i = 0; while (this.spieler.some(p => p.id === i) || this._figur(i)) i++; return i; }   // auch keine Kennung, unter der in dieser Runde noch eine verlassene Figur läuft
   _name(wunsch, selbst) {
     const basis = saubererName(wunsch) || 'Namenlos', belegt = n => this.spieler.some(p => p !== selbst && p.name.toLowerCase() === n.toLowerCase());
     if (!belegt(basis)) return basis;
@@ -55,7 +55,7 @@ export class Match {
     const n = FARBEN.length, wer = f => this.spieler.find(p => p !== selbst && p.farbe === f), frei = () => { for (let i = 0; i < n; i++) if (!wer(i)) return i; return 0; };
     if (!Number.isInteger(wunsch) || wunsch < 0 || wunsch >= n) { const f = []; for (let i = 0; i < n; i++) if (!wer(i)) f.push(i); return f.length ? this.zufall.aus(f) : 0; }
     const da = wer(wunsch); if (!da) return wunsch;
-    if (da.uid || !selbst?.uid) return frei();
+    if (da.uid || !selbst?.uid) return selbst?.farbe >= 0 && !wer(selbst.farbe) ? selbst.farbe : frei();   // vergeben: bei der eigenen bleiben
     let f = Number.isInteger(selbst.farbe) && selbst.farbe >= 0 && !this.spieler.some(p => p !== selbst && p !== da && p.farbe === selbst.farbe) ? selbst.farbe : -1;
     if (f < 0 || f === wunsch) { f = 0; for (let i = 0; i < n; i++) if (i !== wunsch && !wer(i)) { f = i; break; } }
     da.farbe = f; this._spiegel(da); return wunsch;

@@ -234,8 +234,8 @@ export class HostNetz {
   _frisch(P) { Object.assign(P, { A: -1, E: -1, schlange: new Map(), offen: [], letzte: [], laeuft: false, leih: 0, cmd: 0, k: [-1, -1, -1], ab: undefined, pn: undefined, fenster: 0, tief: 99, geliehen: 0, eil: 0, warte: 0 }); }
   /* Plätze eines Geräts mit der gemeldeten Liste abgleichen: [[platz, name, farbe, hut], …] */
   _setze(P, g) {
-    const pl = g.pl.slice(0, MAX_PLAETZE), m = this.m; if (!Number.isInteger(g.pn) || g.pn < (P.pn ?? -1)) return; const neu = g.pn !== P.pn; P.pn = g.pn;
-    if (neu) for (const p of m.spieler.filter(q => q.uid === P.uid)) if (!pl.some(e => Array.isArray(e) && e[0] === p.platz)) m.entferne(p.id);
+    const pl = g.pl.slice(0, MAX_PLAETZE), m = this.m; if (!Number.isInteger(g.pn) || g.pn < (P.pn ?? -1)) return; P.pn = g.pn;
+    for (const p of m.spieler.filter(q => q.uid === P.uid)) if (!pl.some(e => Array.isArray(e) && e[0] === p.platz)) m.entferne(p.id);
     P.nr = pl.map(e => (Array.isArray(e) ? e[0] : -1)); P.ids = pl.map(e => {
       if (!Array.isArray(e) || !Number.isInteger(e[0]) || e[0] < 0 || e[0] > 99 || P.raus?.has(e[0])) return -1; const [platz, name, farbe, hut] = e;
       return m.neuerSpieler({ uid: P.uid, platz, name: typeof name === 'string' ? name : '', farbe, hut })?.id ?? -1;

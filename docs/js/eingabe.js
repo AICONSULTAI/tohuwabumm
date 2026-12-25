@@ -58,7 +58,7 @@ export const eingabe = {
     if (this.umlegen) { e.preventDefault(); e.stopPropagation(); const f = this.umlegen; this.umlegen = null; f(e.code === 'Escape' ? null : e.code); return; }
     if (e.key === 'Meta' || e.metaKey || (e.ctrlKey && !this._griff(e.code))) { this.loslassen(); return; }         // Kürzel des Browsers
     if (!this.aktiv || e.target.closest?.('input,textarea,select,dialog')) return;
-    if (e.code === 'Escape' || e.code === 'KeyP') { if (!e.repeat) this.beiMenue?.(); e.preventDefault(); return; }
+    if (e.code === 'Escape' || (e.code === 'KeyP' && !this._griff('KeyP'))) { if (!e.repeat) this.beiMenue?.(); e.preventDefault(); return; }
     const g = this._griff(e.code); if (!g) { if (/^Digit[1-8]$/.test(e.code) && !e.repeat) this.beiSpruch?.(+e.code[5] - 1); return; }
     e.preventDefault(); if (e.repeat) return; this._nutzt('tasten'); const q = this.quellen[g[0]], r = RICHTUNG[g[1]];
     if (r) { q.stapel = q.stapel.filter(x => x.code !== e.code); q.stapel.push({ code: e.code, r }); setzR(q, r); } else if (g[1] === 'bombe') q.b = true; else q.a = true;

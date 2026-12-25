@@ -90,6 +90,16 @@ test('zwei Plätze an einem Gerät, dazu ein Nachzügler mit drei', () => {
   assert.ok(c.ev.filter(e => e[0] === 'bombe' && e[3] < 0).length > 4);
 });
 
+test('abgemeldeter Platz verschwindet auch, wenn das Paket verloren geht; voller Raum nimmt keinen zweiten Platz an', () => {
+  const L = new Labor({ weg: zittern(30, 20) }), c = L.gast([{ name: 'A', farbe: 1 }, { name: 'B', farbe: 2 }]); L.bis(() => c.ids.every(i => i >= 0)); L.lauf(20); const s = c.link.sende; let weg = 0;
+  c.link.sende = o => { if (o.pl && weg < 2) { weg++; return; } s(o); }; c.befehl('platzWeg', 1); L.lauf(120); assert.equal(weg, 2); assert.equal(L.h.lobby.spieler.length, 2);
+  const g = Array.from({ length: 6 }, (_, i) => L.gast([{ name: 'V' + i }])); L.bis(() => g.every(q => q.ids[0] >= 0)); L.lauf(30); c.befehl('platzNeu', { name: 'Zuviel' }); L.lauf(30); assert.equal(c.ids.length, 1); assert.equal(L.h.lobby.spieler.length, 8);
+});
+
+test('ein Gerät belegt nie mehr als vier Plätze, auch nicht mit gefälschter Platzliste', () => {
+  const L = new Labor(), m = L.h.match; for (let r = 0; r < 3; r++) L.h.link.beiPaket('k9', { v: PROTO, u: 'boesewicht', c: 'boese1', k: [-1, -1, -1], pn: 1, pl: [0, 1, 2, 3].map(i => [r * 4 + i, 'x' + r + i, -1, 0]) }); assert.equal(m.spieler.filter(p => p.uid === 'boesewicht').length, 4);
+});
+
 test('Flanken gehen nicht verloren und zählen nicht doppelt, auch bei Verlust und Funkloch', () => {
   const L = new Labor({ weg: zittern(30, 60), verlust: 0.25, saat: 8 }), c = L.gast(); L.bis(() => c.ids[0] >= 0 && c.lobby.spieler.length === 2); L.h.befehl('start'); L.bis(() => L.h.lobby.phase === 'spiel' && c.lobby.phase === 'spiel');
   let b = 0, a = 0, sb = 0, sa = 0; const id = c.ids[0], alt = L.sim.schritt.bind(L.sim); L.sim.schritt = e => { const v = e.get(id); if (v?.b) b++; if (v?.a) a++; alt(e); }; L.unverwundbar();

@@ -49,3 +49,10 @@ test('Randfälle beim Start: allein, alle in einem Team, acht Menschen gegen nie
   let m = new Match({ fuellen: 0 }); mensch(m, 'A'); m.start(); assert.equal(m.spieler.length, 2); m = new Match({ fuellen: 0, modus: 'teams' }); const a = mensch(m, 'A'), b = mensch(m, 'B'); m.profil(a.id, { team: 1 }); m.profil(b.id, { team: 1 }); m.start(); assert.notEqual(m.finde(a.id).team, m.finde(b.id).team);
   m = new Match({ fuellen: 0, modus: 'menschen' }); mensch(m, 'A'); assert.equal(m.spieler.length, 2); for (let i = 0; i < 7; i++) mensch(m, 'M' + i); m.start(); assert.equal(m.cfg.modus, 'alle'); assert.equal(m.spieler.length, 8);
 });
+test('Nachzügler im Modus menschen bekommt keine Kennung, unter der noch eine Figur läuft', () => {
+  const m = new Match({ modus: 'menschen', fuellen: 8, zeit: 600 }, { saat: 3 }); mensch(m, 'A'); m.start(); bis(m, () => m.phase === 'spiel'); const n = mensch(m, 'B');
+  assert.ok(n.wartet); assert.equal(m.sim.zustand.spieler.find(p => p.id === n.id), undefined); stimmig(m);
+});
+test('vergebene Farbe gewünscht: die eigene bleibt', () => {
+  const m = new Match({ fuellen: 0 }, { saat: 2 }), a = mensch(m, 'A', 'a', { farbe: 4 }), b = mensch(m, 'B', 'b', { farbe: 2 }); m.profil(a.id, { farbe: 2 }); assert.deepEqual([a.farbe, b.farbe], [4, 2]);
+});

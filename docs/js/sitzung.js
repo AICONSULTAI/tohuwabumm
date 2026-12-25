@@ -5,7 +5,7 @@
    noch unbestätigte Eingaben neu durchrechnen, den kleinen Unterschied weich ausblenden.
    Eigene Figuren und alle Bomben zeigt er in dieser vorausgerechneten Zeit, fremde Figuren etwas verzögert
    und dafür fließend, Feld und Flammen aus dem neuesten Bild. */
-import { PROTO, DT, CFG, FARBEN, HUETE, FELD, RX, RY, LEIDEN, REGELWERK, MAX_PLAETZE, sek, klemme } from './konfig.js';
+import { PROTO, DT, CFG, FARBEN, HUETE, FELD, RX, RY, LEIDEN, REGELWERK, MAX_PLAETZE, MAX_SPIELER, sek, klemme } from './konfig.js';
 import { bewege, bombeAuf } from './bewegung.js';
 import { Match, saubererName } from './match.js';
 import { Sim } from './sim.js';
@@ -151,7 +151,7 @@ export class Mitspieler extends Sitzung {
     const ich = g.a.find(e => e[0] === this.c);
     if (g.s > this._neuestes) {
       this._neuestes = g.s; const o = g.s - t / SCHRITT_MS; if (this._off === null || o > this._off || Math.abs(o - this._off) > 90) this._off = o; else this._off += (o - this._off) * 0.004;   // das schnellste Paket kennt die Uhr am besten
-      this._jit = Math.max(this._jit * 0.985, this._off - o); this._dichte = klemme(g.d | 0, 1, 10); this._phase = phaseName(g.p[0]); this._rest = g.p[1] | 0; this._pause = !!g.p[2]; this._seitBild = 0; this._kenntMich = !!ich;
+      this._jit = Math.max(this._jit * 0.985, this._off - o); this._dichte = klemme(g.d | 0, 1, 10); this._phase = phaseName(g.p[0]); this._rest = g.p[1] | 0; this._pause = !!g.p[2]; this._seitBild = 0; this._kenntMich = ich?.[7] === this._pn;
       if (ich) this._bestaetigt(ich, t);
       for (const q of g.a) for (const id of q[8] || []) { const p = id >= 0 && this._lobby.spieler.find(s => s.id === id); if (p) p.ping = q[6] | 0; }
       if (this._phase === 'lobby') { if (this._stand) this._neueRunde(); } else if (g.z && this._tafel && g.bv === this._tafelVer) this._bildDa(g.s, lesZustand(g.z, this._tafel));
@@ -287,7 +287,7 @@ export class Mitspieler extends Sitzung {
   }
   befehl(name, ...a) {
     const i = a[0], lege = (...c) => { this._cmds.push([++this._cseq, ...c]); this._eilig = true; };
-    if (name === 'platzNeu') { if (this._phase === 'lobby' && this.plaetze.length < MAX_PLAETZE) { this._neu(a[0]); this._eilig = true; } return; }
+    if (name === 'platzNeu') { if (this._phase === 'lobby' && this.plaetze.length < MAX_PLAETZE && this._lobby.spieler.filter(p => p.ki < 0 && p.verbunden).length < MAX_SPIELER) { this._neu(a[0]); this._eilig = true; } return; }
     if (!Number.isInteger(i) || !this.plaetze[i]) return;
     if (name === 'platzWeg') { if (i > 0 && this._phase === 'lobby') { for (const l of [this.plaetze, this.ids, this._nrn, this._druck]) l.splice(i, 1); this._pn++; this._kenntMich = false; this._eilig = true; } return; }
     if (name === 'profil') {
