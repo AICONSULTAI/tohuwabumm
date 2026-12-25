@@ -222,6 +222,7 @@ export class HostNetz {
     if (typeof g.u !== 'string' || g.u.length < 8 || g.u.length > 40 || typeof g.c !== 'string' || !/^[a-z0-9]{3,8}$/.test(g.c)) return;
     const t = this.jetzt(); let P = this.leute.get(von);
     if (P && P.uid !== g.u) return;                                          // eine Leitung, ein Gerät
+    if (P?.c !== g.c && [...this.geraete.values()].some(o => o.uid !== g.u && o.c === g.c && o.ids.some(id => id >= 0))) return;   // c steht für alle lesbar im Rundpaket: mit fremdem c gälte die Absage dem, der hier sitzt
     if (this.gebannt.has(g.u)) { this._absage(g.c, 'raus'); return; }
     if (!P) {
       P = this.geraete.get(g.u);

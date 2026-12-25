@@ -284,7 +284,7 @@ export class Ui {
   reihe(l, welt, stimmung) { return h('span', { class: 'marken' }, l.spieler.map((p, i) => { const m = marke(bild('figur', welt, { farbe: p.farbe, hut: p.hut, blick: 3, stimmung })); m.firstChild.style.background = grundton(p.farbe); m.style.setProperty('--w', [-3, 2, -1.5, 3][i % 4] + 'deg'); m.title = p.name; return m; })); }
   postkarte(l, s, still) {
     const R = l.reise, E = ETAPPEN[R.nr], K = KAPITEL[E.kapitel], a = this.app, host = s.istGastgeber, boss = E.ziel === 'boss', blatt = this.prolog ? 'prolog' : R.blatt, kap = E.kapitel + 1, wo = $('#postkarte'); farbwelt(E.welt);
-    const taste = (t, tu) => h('button', { type: 'button', class: 'anhaenger gross', 'data-k': 'weiter', onclick: tu }, t), welle = (t, tu) => h('button', { type: 'button', class: 'welle', 'data-k': 'raus', onclick: tu }, t), ziel = h('div', { class: 'anziel' }, h('b', {}, 'Ziel'), h('p', {}, ZIELE[E.ziel].text)), kopf = `Kapitel ${kap}, ${etappenname(E)}`, lob = l.preise?.[0];
+    const taste = (t, tu) => h('button', { type: 'button', class: 'anhaenger gross', 'data-k': 'weiter', onclick: tu }, t), welle = (t, tu) => h('button', { type: 'button', class: 'welle', 'data-k': 'raus', onclick: tu }, t), ziel = h('div', { class: 'anziel' }, h('b', {}, 'Ziel'), h('p', {}, ZIELE[E.ziel].text)), kopf = `Kapitel ${kap}, ${etappenname(E)}`, lob = l.preise?.find(q => l.spieler.some(p => p.id === q.id));
     const [rund, mitte, unten] = { prolog: ['POSTAMT · NACHFORSCHUNG', '0/8', 'GEFUNDEN'], verloren: ['ZURÜCK AN ABSENDER', R.versuche + '.', 'VERSUCH'], ende: [`SCHNIPSEL AUS KAPITEL ${kap}`, kap + '/8', 'GEFUNDEN'], vorher: [WELT[E.welt].name.split(' ')[0].toUpperCase() + ` · KAPITEL ${kap}`, `${E.stufe + 1}/4`, boss ? 'ENDGEGNER' : 'ETAPPE'] }[blatt];
     const text = {
       prolog: () => [h('p', { class: 'kopf' }, 'Postamt, verlorene Sendungen'), h('h2', {}, PROLOG.titel), h('p', {}, PROLOG.text)],
@@ -301,7 +301,7 @@ export class Ui {
   finale(s) {
     const l = s.lobby, a = this.app; farbwelt('wohnzimmer');
     $('#telegramm').replaceChildren(h('div', { class: 'tg finale' }, h('div', { class: 'ganzerbrief' }, schnipselbrief(8), h('p', { class: 'ps' }, EPILOG.text)), h('div', { class: 'ehren' }, h('header', {}, this.reihe(l, 'wohnzimmer', 'jubel'), stempel({ rund: 'ALLE ACHT SCHNIPSEL', mitte: '8/8', unten: 'GEFUNDEN' })),
-      h('p', { class: 'band kopf', stil: '--n:5;--w:-.8deg' }, EPILOG.titel), (l.preise || []).slice(0, 4).map((q, i) => h('p', { class: 'band', stil: `--n:${i + 6};--w:${[.5, -.4, .7, -.6][i]}deg` }, h('em', {}, q.titel), ': ', l.spieler.find(x => x.id === q.id)?.name || '', h('i', {}, ' stop '), q.text)),
+      h('p', { class: 'band kopf', stil: '--n:5;--w:-.8deg' }, EPILOG.titel), (l.preise || []).filter(q => l.spieler.some(p => p.id === q.id)).slice(0, 4).map((q, i) => h('p', { class: 'band', stil: `--n:${i + 6};--w:${[.5, -.4, .7, -.6][i]}deg` }, h('em', {}, q.titel), ': ', l.spieler.find(x => x.id === q.id)?.name || '', h('i', {}, ' stop '), q.text)),
       h('footer', {}, s.istGastgeber ? h('button', { type: 'button', class: 'anhaenger gross', id: 'nochmal', onclick: () => a.befehl('abbruch') }, 'In den Raum') : [h('p', { stil: 'font-weight:700' }, 'Das war die ganze Reise.'), h('button', { type: 'button', class: 'welle', onclick: () => a.verlassen() }, 'Raum verlassen')], this.musikknopf()))));
     this.zeige('telegramm'); $('#telegramm').scrollTop = 0; setTimeout(() => $('#nochmal')?.focus({ preventScroll: true }), 2600);
   }

@@ -137,6 +137,13 @@ test('böse und kaputte Pakete: nichts stürzt ab, niemand steuert fremde Figure
   for (let i = 0; i < 2000; i++) { const o = { v: PROTO, h: 1, s: 1e6 + i, p: [2, 0, 0], a: [], d: 2 }; for (const k of ['p', 'a', 'z', 'b', 'l', 'e', 'x', 'bv', 'lv', 'f', 's']) if (z() < 0.3) o[k] = werte[z.zahl(werte.length)]; if (o.s === 1e12) delete o.s; c.link.beiPaket('h', o); c.tick(1 / 60, []); c.bild(); void c.lobby; }
 });
 
+test('fremde Fensterkennung: wer rausgeworfen, abgewiesen oder dabei ist, trifft damit keinen anderen', () => {
+  const L = new Labor(), wirf = (c, mehr = {}, u = 'boesewicht') => { L.h.link.beiPaket('k' + u, { v: PROTO, u, c, k: [-1, -1, -1], ...mehr }); L.lauf(3); }, platz = { pn: 1, pl: [[0, 'X', -1, 0]] };
+  wirf('boese1', platz); const c = L.gast(); L.bis(() => c.ids[0] >= 0); const id = c.ids[0], x = L.h.match.spieler.find(p => p.uid === 'boesewicht').id; wirf(c.c, platz); L.lauf(10); assert.equal(c.ids[0], id);
+  wirf('boese2'); wirf(c.c); assert.equal(c.fehler, '', 'nicht doppelt'); L.h.befehl('raus', x); wirf(c.c); assert.equal(c.fehler, '', 'nicht rausgeworfen');
+  const g = Array.from({ length: 6 }, (_, i) => L.gast([{ name: 'V' + i }])); L.bis(() => g.every(q => q.ids[0] >= 0)); wirf(c.c, platz, 'nochsoeiner'); L.lauf(10); assert.equal(c.fehler, '', 'nicht voll'); assert.equal(c.ids[0], id);
+});
+
 test('klare Texte: andere Version, Gastgeber zu, Gastgeber weg, rausgeworfen, doppeltes Fenster', () => {
   const neu = () => { const L = new Labor({ weg: zittern(10, 5) }), c = L.gast([{ name: 'Gast' }], { uid: 'gleichekennung' }); L.bis(() => c.ids[0] >= 0); return [L, c]; };
   let [L, c] = neu(); c.link.beiPaket('h', { v: PROTO + 1, h: 1 }); assert.match(c.fehler, /andere Version/);

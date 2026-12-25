@@ -36,12 +36,19 @@ test('Briefkasten: öffnet sich beim Freisprengen, alle Lebenden müssen hin', (
   const s = baue(etappe('ausgang'), 2), z = s.zustand, i = s.reise._kastenIn, [a, b] = z.spieler; s._entzuende(i, 0); const ev = laufe(s, sek(1)); assert.equal(art(ev, 'offen').length, 1); assert.equal(z.reise.ausgang, i);
   a.x = i % z.w; a.y = (i / z.w) | 0; laufe(s, 5); assert.ok(!s.entschieden, 'wartet auf den zweiten'); b.x = a.x; b.y = a.y; laufe(s, 5); assert.ok(s.entschieden && s.geschafft);
 });
+test('Unter dem Briefkasten liegt nie ein Ding', () => {
+  for (const E of ETAPPEN) if (E.ziel === 'ausgang') for (let k = 0; k < 40; k++) { const s = baue(E, 1 + k % 4, { saat: k * 31 + 7 }); assert.equal(s.versteckt[s.reise._kastenIn], -1, `Etappe ${E.nr}, Saat ${k * 31 + 7}`); }
+});
 test('Durchhalten: endet nach der Zeit von selbst, Nachschub kommt', () => {
   const s = baue(etappe('halte', { soll: 6, nachschub: { alle: 2, typ: [0], bis: 3 } })); s.zustand.spieler[0].schutz = 9999; const ev = laufe(s, sek(12)); assert.ok(s.geschafft && s.vorbei); assert.ok(art(ev, 'viechneu').length >= 2);
 });
 test('Zurückholen: Marke liegt, ein Mitspieler läuft drüber, der andere steht wieder', () => {
   const s = baue(etappe('halte', { soll: 60 }), 2), z = s.zustand, [a, b] = z.spieler, ort = [b.x, b.y]; s.toete(b, -2); const porto = z.reise.porto, m = z.wesen.find(q => q.art === 'marke'); assert.ok(m && m.besitzer === b.id); assert.deepEqual([m.x, m.y], ort);
   laufe(s, sek(1.6)); assert.ok(b.geist, 'spukt inzwischen'); a.x = m.x; a.y = m.y; const ev = laufe(s, 2); assert.ok(b.lebt && !b.geist && b.schutz > 0); assert.equal(art(ev, 'zurueck').length, 1); assert.equal(z.reise.porto, porto); assert.ok(!z.wesen.some(q => q.art === 'marke'));
+});
+test('Zurückholen: wer im Endgegner fällt, dessen Marke liegt daneben', () => {
+  for (const E of ETAPPEN) if (E.ziel === 'boss') { const s = baue(E, 2), z = s.zustand, b = s.reise.boss, p = z.spieler[0]; laufe(s, sek(3)); p.x = Math.round(b.x); p.y = Math.round(b.y); p.schutz = 0; s.toete(p, -3);
+    const m = z.wesen.find(q => q.art === 'marke' && q.besitzer === p.id); assert.equal(z.feld[m.y * z.w + m.x], FELD.LEER); assert.ok(Math.max(Math.abs(m.x - b.x), Math.abs(m.y - b.y)) >= b.gross / 2, 'unerreichbar in Etappe ' + E.nr); }
 });
 test('Alle raus: Porto bringt alle zurück, ohne Porto ist Schluss', () => {
   const s = baue(etappe('halte', { soll: 99 }), 2), z = s.zustand; let porto = z.reise.porto; assert.ok(porto > 0);

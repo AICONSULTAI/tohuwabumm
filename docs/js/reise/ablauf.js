@@ -24,11 +24,12 @@ export class Ablauf {
     for (const p of z.spieler) Object.assign(p, { bomben: 1, weite: 2, tempo: 1, ...E.start });
     z.reise = { nr: E.nr, ziel: E.ziel, da: 0, soll: 0, porto: klemme([4, 2, 1][this.schwierig] + (E.porto | 0) + (this.n === 1 ? 1 : 0), 0, 9), offen: 0, ausgang: -1 };
     if (E.ziel === 'briefe') { z.reise.soll = Math.round((E.soll || 3) * (1 + 0.25 * (this.n - 1))); this._verstecke(DING.brief, z.reise.soll); }
-    if (E.ziel === 'ausgang') { z.reise.soll = 1; this._kastenIn = this._weicheFerne(1)[0] ?? -1; if (this._kastenIn >= 0) sim.versteckt[this._kastenIn] = -1; }
+    if (E.ziel === 'ausgang') { z.reise.soll = 1; this._kastenIn = this._weicheFerne(1)[0] ?? -1; }
     if (E.ziel === 'halte') z.reise.soll = E.soll || 60;
     if (E.ziel === 'boss') this._holeBoss();
     this.K.vorbereiten?.(this, E);                          // eigene Umbauten des Kapitels
     E.viecher.forEach((k, typ) => { for (let i = 0; i < this.menge(k); i++) this.viechIrgendwo(typ, SCHLUPF, true); });
+    if (this._kastenIn >= 0) sim.versteckt[this._kastenIn] = -1;   // beim Platzmachen für die Viecher ziehen Dinge um, womöglich hierher
     if (E.ziel === 'putz') z.reise.soll = this._geplant;
   }
   /* Weiche Blöcke, weit weg von den Startplätzen und voneinander */
@@ -182,10 +183,11 @@ export class Ablauf {
   /* ---------- Ausscheiden und Zurückholen ---------- */
   marke(p) {
     const z = this.z; let x = Math.round(p.x), y = Math.round(p.y);
-    if (z.feld[y * z.w + x] !== FELD.LEER) { const i = this._naheFrei(x, y); if (i >= 0) { x = i % z.w; y = (i / z.w) | 0; } }
+    if (z.feld[y * z.w + x] !== FELD.LEER || this._unterBoss().includes(y * z.w + x)) { const i = this._naheFrei(x, y); if (i >= 0) { x = i % z.w; y = (i / z.w) | 0; } }
     this.wesen({ art: 'marke', x, y, besitzer: p.id }); this.sim.ereignis(['marke', p.id, x, y]);
   }
-  _naheFrei(x, y) { const z = this.z; let beste = -1, wert = 1e9; for (let i = 0; i < z.feld.length; i++) if (z.feld[i] === FELD.LEER) { const d = Math.abs(i % z.w - x) + Math.abs(((i / z.w) | 0) - y); if (d < wert) { wert = d; beste = i; } } return beste; }
+  _unterBoss() { return this.boss ? this.unter(this.boss) : []; }   // da kommt kein Retter hin, und manche rühren sich nie vom Fleck
+  _naheFrei(x, y) { const z = this.z, zu = this._unterBoss(); let beste = -1, wert = 1e9; for (let i = 0; i < z.feld.length; i++) if (z.feld[i] === FELD.LEER && !zu.includes(i)) { const d = Math.abs(i % z.w - x) + Math.abs(((i / z.w) | 0) - y); if (d < wert) { wert = d; beste = i; } } return beste; }
   hole(p, x, y) {
     for (const q of this.z.wesen.slice()) if (q.art === 'marke' && q.besitzer === p.id) this.entferne(q);
     Object.assign(p, { lebt: true, geist: false, laeuft: false, x, y, blick: 3, totSeit: -1, schutz: SCHONUNG, leiden: 0, leidenRest: 0, starr: 0, rr: 0, rv: 0, rohr: 0, geisterPause: 0 }); this.sim.ereignis(['zurueck', p.id, x, y]);
