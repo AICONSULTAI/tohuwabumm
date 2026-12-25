@@ -102,6 +102,7 @@ export class Sim {
   _ruf(name, a, b) { let ja = false; for (const k of this.haken || []) if (k[name] && k[name](this, a, b) === true) ja = true; return ja; }
 
   /* ---------- Figuren ---------- */
+  /* Die Vorhersage der Mitspieler rechnet dieselbe Reihenfolge nach: leidenRest, bewege(), starr, dann Bombe */
   _figur(p, e) {
     const z = this.zustand;
     if (p.leiden && --p.leidenRest <= 0) { p.leiden = 0; p.leidenRest = 0; this._immun.set(p.id, IMMUN); }
@@ -201,6 +202,7 @@ export class Sim {
     if (k === 0) p.y = -1; else if (k === 1) p.x = w; else if (k === 2) p.y = h; else p.x = -1;
     p.geist = true; p.blick = [3, 4, 1, 2][k]; p.geisterPause = R.geisterPause >> 1; p.rohr = 0; p.rr = 0; this.ereignis(['geist', p.id]);
   }
+  /* Wird auch von der Vorhersage gerufen, mit { zustand } als this: hier nichts anderes von this benutzen */
   _geistLaeuft(p, r) {
     const { w, h } = this.zustand, weg = GEIST_TEMPO * DT, waag = r === 2 || r === 4;
     const aufWaag = p.y === -1 || p.y === h, aufSenk = p.x === -1 || p.x === w;
@@ -403,7 +405,8 @@ export class Sim {
     }
     if (i >= 0) { this._fallUhr = R.torschluss; this.lassFallen(i, FELD.FEST); }
   }
-  _seite(p) { return this.cfg.modus === 'teams' ? 't' + (p.team | 0) : this.cfg.modus === 'menschen' ? ((p.ki ?? -1) < 0 ? 't0' : 't1') : p.id; }
+  /* Nach team, nicht nach ki: Fällt ein Mensch aus, übernimmt ein Computer die Figur, sie bleibt aber auf ihrer Seite */
+  _seite(p) { return this.cfg.modus === 'alle' ? p.id : 't' + (p.team | 0); }
   _seiten() { const s = new Set(); for (const p of this.zustand.spieler) if (p.lebt) s.add(this._seite(p)); return s.size; }
   get entschieden() { return this._entschieden >= 0; }
   _pruefeEnde() {

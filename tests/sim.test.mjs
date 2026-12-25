@@ -229,7 +229,7 @@ test('Rundenende: Nachlauf, Sieger, Unentschieden', () => {
 
 test('Rundenende: Teams und Menschen gegen Computer', () => {
   let { sim, p } = arena([[0, 0], [12, 8], [12, 0], [0, 8]], { cfg: { modus: 'teams' } }); sim.toete(p[1]); laufe(sim, 90); assert.equal(sim.vorbei, false); sim.toete(p[3]); sim.toete(p[0]); laufe(sim, 90); assert.deepEqual(sim.sieger, [0, 2]);
-  ({ sim, p } = arena([[0, 0], [12, 8], [12, 0]], { cfg: { modus: 'menschen' }, spieler: [figur(0), figur(1), figur(2, { ki: 1 })] })); sim.toete(p[2]); laufe(sim, 90); assert.deepEqual(sim.sieger, [0, 1]);
+  ({ sim, p } = arena([[0, 0], [12, 8], [12, 0]], { cfg: { modus: 'menschen' }, spieler: [figur(0, { team: 0 }), figur(1, { team: 0 }), figur(2, { ki: 1, team: 1 })] })); p[1].ki = 1; laufe(sim, 90); assert.equal(sim.vorbei, false, 'Bot übernimmt, Seite bleibt'); sim.toete(p[2]); laufe(sim, 90); assert.deepEqual(sim.sieger, [0, 1]);
 });
 
 test('Geister: laufen auf dem Ring, werfen Bömbchen, leben nicht wieder auf', () => {
@@ -289,4 +289,10 @@ test('Teams starten auf getrennten Hälften', () => {
     const z = new Sim({ welt: WELTIDS[saat % 8], w, h, saat, cfg: { modus: 'teams' }, spieler: [0, 1, 2, 3].map(k => figur(k)) }).zustand, x = t => z.spieler.filter(p => p.team === t).map(p => p.x);
     assert.ok(Math.max(...x(0)) < Math.min(...x(1)) || Math.max(...x(1)) < Math.min(...x(0)));
   }
+});
+
+test('Zusagen an die Vorhersage: Geisterlauf braucht nur zustand, Leiden endet vor dem Laufen, starr danach', () => {
+  const g = { x: 5, y: -1, blick: 3, laeuft: false }; Sim.prototype._geistLaeuft.call({ zustand: { w: 13, h: 9 } }, g, 2); assert.ok(g.x > 5 && g.y === -1);
+  const { sim, p } = arena([[4, 4], [12, 8]]); sim.leide(p[0], LEIDEN_NR.lahm, 1); laufe(sim, 1, { 0: { r: 2 } }); assert.ok(Math.abs(p[0].x - 4 - R.tempoGrund / TPS) < 1e-3);
+  Object.assign(p[0], { x: 4, starr: 1 }); laufe(sim, 1, { 0: { r: 2 } }); assert.equal(p[0].x, 4); assert.equal(p[0].starr, 0);
 });
