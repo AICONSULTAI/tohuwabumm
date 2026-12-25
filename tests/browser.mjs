@@ -1,16 +1,17 @@
 /* Ganze Partien im echten Browser: ein Laptop eröffnet, zwei Handys (quer und hochkant) treten bei.
      node tests/browser.mjs            über den eigenen Server (WebSocket)
      node tests/browser.mjs --direkt   ohne Server, Browser zu Browser wie auf der GitHub-Seite (braucht 0.peerjs.com)
+     node tests/browser.mjs --url <adresse>   gegen eine laufende Seite, z. B. die veröffentlichte
      --bilder <ordner>                 legt Bildschirmfotos ab */
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import assert from 'node:assert/strict'; import { spawn, execSync } from 'node:child_process'; import { createRequire } from 'node:module';
 const req = createRequire(import.meta.url); let pw; try { pw = req('playwright'); } catch { pw = createRequire(execSync('npm root -g').toString().trim() + '/')('playwright'); }
-const DIREKT = process.argv.includes('--direkt'), k = process.argv.indexOf('--bilder'), ORDNER = k > 0 ? process.argv[k + 1] : '', WELT = process.env.WELT || 'reihum', STUFE = JSON.parse(process.env.STUFE || '{}');
+const u = process.argv.indexOf('--url'), ZIEL = u > 0 ? process.argv[u + 1] : '', DIREKT = !!ZIEL || process.argv.includes('--direkt'), k = process.argv.indexOf('--bilder'), ORDNER = k > 0 ? process.argv[k + 1] : '', WELT = process.env.WELT || 'reihum', STUFE = JSON.parse(process.env.STUFE || '{}');
 const docs = path.resolve(import.meta.dirname, '../docs'), ART = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.jpg': 'image/jpeg', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json' };
 const pause = ms => new Promise(r => setTimeout(r, ms)), port = 8200 + Math.floor(Math.random() * 700); let server, kind;
-if (DIREKT) server = http.createServer((q, a) => { let p = path.join(docs, decodeURIComponent(new URL(q.url, 'http://x').pathname)); if (p.endsWith('/')) p += 'index.html'; if (!p.startsWith(docs) || !fs.existsSync(p) || fs.statSync(p).isDirectory()) { a.writeHead(404); return a.end(); } a.writeHead(200, { 'content-type': ART[path.extname(p)] || 'application/octet-stream' }); a.end(fs.readFileSync(p)); }).listen(port);
+if (ZIEL) { /* läuft schon woanders */ } else if (DIREKT) server = http.createServer((q, a) => { let p = path.join(docs, decodeURIComponent(new URL(q.url, 'http://x').pathname)); if (p.endsWith('/')) p += 'index.html'; if (!p.startsWith(docs) || !fs.existsSync(p) || fs.statSync(p).isDirectory()) { a.writeHead(404); return a.end(); } a.writeHead(200, { 'content-type': ART[path.extname(p)] || 'application/octet-stream' }); a.end(fs.readFileSync(p)); }).listen(port);
 else { kind = spawn(process.execPath, [path.resolve(import.meta.dirname, '../server/local.mjs')], { env: { ...process.env, PORT: String(port) }, stdio: 'ignore' }); await pause(700); }
 
-const url = `http://localhost:${port}/`, browser = await pw.chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] }), fehler = [], seiten = [];
+const url = ZIEL || `http://localhost:${port}/`, browser = await pw.chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] }), fehler = [], seiten = [];
 const foto = async (s, name) => { if (ORDNER) { fs.mkdirSync(ORDNER, { recursive: true }); await s.screenshot({ path: path.join(ORDNER, name + '.png') }); } };
 const cfg = { welt: WELT, siege: 1, zeit: 60, arena: 'auto', modus: 'alle', fuellen: 5, staerke: 1, dinge: 2, eigenheiten: false, verrueckt: 0, geister: false, ...STUFE };
 async function geraet(name, farbe, opt) {
