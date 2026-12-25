@@ -16,6 +16,7 @@ const foto = async (s, name) => { if (ORDNER) { fs.mkdirSync(ORDNER, { recursive
 const cfg = { welt: WELT, siege: 1, zeit: 60, arena: 'auto', modus: 'alle', fuellen: 5, staerke: 1, dinge: 2, eigenheiten: false, verrueckt: 0, geister: false, ...STUFE };
 async function geraet(name, farbe, opt) {
   const kontext = await browser.newContext(opt), s = await kontext.newPage(); s.name = name; seiten.push(s);
+  if (ZIEL) await kontext.route(/\/js\/main\.js/, async w => { const r = await w.fetch(), t = await r.text(), n = t.replace(/if \(\/\^\(localhost[^)]*\)\/\.test\(location\.hostname\)\) /, ''); assert.notEqual(n, t, 'Prüffenster in main.js nicht gefunden'); await w.fulfill({ response: r, body: n }); });   // das Prüffenster öffnet sich sonst nur auf localhost
   s.on('pageerror', e => fehler.push(`${name}: ${e.message}`)); s.on('console', m => m.type() === 'error' && !/favicon|ERR_|status of 404/.test(m.text()) && fehler.push(`${name} Konsole: ${m.text()}`));
   await s.addInitScript(([p, c]) => { localStorage.setItem('tohuwabumm.profile', JSON.stringify([p])); localStorage.setItem('tohuwabumm.cfg', JSON.stringify(c)); localStorage.setItem('tohuwabumm.einst', JSON.stringify({ musikAn: true })); }, [{ name, farbe, hut: farbe + 1 }, cfg]); return s;
 }
