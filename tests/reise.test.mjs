@@ -67,3 +67,7 @@ test('Kein Brief geht verloren, der Briefkasten bleibt frei, egal was die Welt a
     }
   }
 });
+test('Fällt der Endgegner schon um, verliert niemand mehr', () => {
+  for (const E of ETAPPEN) if (E.ziel === 'boss') { const s = baue(E, 2), z = s.zustand, b = z.wesen.find(q => q.art === 'boss'); laufe(s, sek(3)); z.reise.porto = 0; b.hp = 1; b.immun = 0; b.tat = KAPITEL[E.kapitel].boss.wund?.[0] ?? TAT.NORMAL; delete b.harmlos;
+    assert.ok(s.reise.verwunde(b, 1, 0), 'getroffen ' + E.nr); assert.equal(b.tat, TAT.STIRBT); for (const p of z.spieler) s.toete(p, -3); laufe(s, sek(14)); assert.ok(s.vorbei && s.geschafft, 'Etappe ' + E.nr); }
+});

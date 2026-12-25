@@ -196,6 +196,7 @@ export class Ablauf {
       if (p.totSeit > sek(0.8) && z.spieler.some(s => s.lebt && Math.abs(s.x - q.x) + Math.abs(s.y - q.y) < 0.6)) this.hole(p, q.x, q.y);
     }
     if (z.spieler.some(p => p.lebt)) { this._pause = 0; return; }
+    if (this.boss?.tat === TAT.STIRBT) { this._pause = 0; return; }   // er fällt schon: gewonnen ist gewonnen
     if (z.reise.porto <= 0) { this.sim.entscheide(false); return; }
     if (++this._pause < NEUSTART) return; this._pause = 0; z.reise.porto--; this.sim.ereignis(['porto', z.reise.porto]);
     z.spieler.forEach((p, k) => { const s = this.sim.karte.starts[k % this.sim.karte.starts.length], i = z.feld[s.y * z.w + s.x] === FELD.LEER ? s.y * z.w + s.x : this._naheFrei(s.x, s.y); this.hole(p, i % z.w, (i / z.w) | 0); });
@@ -229,7 +230,7 @@ export const ABLAUF = {
   nachher(sim) {
     const R = sim.reise; if (sim.entschieden) { for (const q of sim.zustand.wesen.slice()) if (q.tat === TAT.STIRBT && ++q.uhr >= (q.dauer || ABTRITT)) R.entferne(q); return; }
     const z = sim.zustand, a = z.reise.ausgang; if (a >= 0 && z.sprossen.length) z.sprossen = z.sprossen.filter(q => q.i !== a);   // der Briefkasten wächst nicht zu
-    R.uhr++; R._wesenSchritt(); R._flammen(); R._zonen(); R._beruehrung(); R._marken(); if (!sim.entschieden) R._ziel();
+    R.uhr++; R._wesenSchritt(); R._flammen(); R._zonen(); R._beruehrung(); R._ziel(); if (!sim.entschieden) R._marken();   // erst das Ziel: Gleichstand geht an die Reisenden
   },
   beiTod(sim, p) { sim.reise.marke(p); },
   beiDing(sim, p, art) {
