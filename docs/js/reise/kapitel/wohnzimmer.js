@@ -78,7 +78,7 @@ export default {
   etappen: [
     { titel: 'Zwischen den Kissen', text: 'Sechs Briefe stecken in den Häkelkissen, seit ungefähr 1974.', ziel: 'briefe', soll: 6, viecher: [3, 1, 0], start: { bomben: 2, weite: 3, tempo: 2 } },
     { titel: 'Durch die Diele', text: 'Raus durch den Briefschlitz. Der Saugroboter hat andere Pläne.', ziel: 'ausgang', viecher: [2, 2, 1], eigenheit: true, nachschub: { alle: 18, typ: [0, 1], bis: 6 }, start: { bomben: 2, weite: 3, tempo: 2 } },
-    { titel: 'Frühjahrsputz', text: 'Oma mag es ordentlich. Alles, was sich bewegt und nicht zur Familie gehört, muss raus.', ziel: 'putz', viecher: [6, 1, 2], start: { bomben: 3, weite: 3, tempo: 2 } },
+    { titel: 'Frühjahrsputz', text: 'Oma mag es ordentlich. Alles, was sich bewegt und nicht zur Familie gehört, muss raus.', ziel: 'putz', viecher: [6, 1, 1], start: { bomben: 3, weite: 3, tempo: 2 } },
     { titel: 'Kunigunde, die Kuckucksuhr', text: 'Sie geht elf Minuten vor und duldet keine Verspätung. Zur vollen Stunde steht kurz das Türchen offen.', ziel: 'boss', dicht: 0.3, start: { bomben: 3, weite: 3, tempo: 2 } },
   ],
   boss: {

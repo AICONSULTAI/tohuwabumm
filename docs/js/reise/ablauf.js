@@ -18,10 +18,11 @@ export class Ablauf {
   menge(n) { return n > 0 ? Math.max(1, Math.round(n * (1 + 0.38 * (this.n - 1)) * [0.75, 1, 1.25][this.schwierig])) : 0; }
 
   /* ---------- Aufbau ---------- */
+  /* Wer allein reist, hat niemanden, der ihn zurückholt: dafür ein Porto mehr */
   aufbau() {
     const { sim, z, E } = this;
     for (const p of z.spieler) Object.assign(p, { bomben: 1, weite: 2, tempo: 1, ...E.start });
-    z.reise = { nr: E.nr, ziel: E.ziel, da: 0, soll: 0, porto: klemme([4, 2, 1][this.schwierig] + (E.porto | 0), 0, 9), offen: 0, ausgang: -1 };
+    z.reise = { nr: E.nr, ziel: E.ziel, da: 0, soll: 0, porto: klemme([4, 2, 1][this.schwierig] + (E.porto | 0) + (this.n === 1 ? 1 : 0), 0, 9), offen: 0, ausgang: -1 };
     if (E.ziel === 'briefe') { z.reise.soll = Math.round((E.soll || 3) * (1 + 0.25 * (this.n - 1))); this._verstecke(DING.brief, z.reise.soll); }
     if (E.ziel === 'ausgang') { z.reise.soll = 1; this._kastenIn = this._weicheFerne(1)[0] ?? -1; if (this._kastenIn >= 0) sim.versteckt[this._kastenIn] = -1; }
     if (E.ziel === 'halte') z.reise.soll = E.soll || 60;

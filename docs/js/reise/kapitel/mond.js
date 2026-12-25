@@ -121,8 +121,8 @@ export default {
   ],
   etappen: [
     { titel: 'Kleine Schritte', text: 'Die Mäuse waren zuerst hier. Das sehen nur sie so.', ziel: 'putz', viecher: [4, 2, 1], eigenheit: true, start: { bomben: 4, weite: 4, tempo: 3 } },
-    { titel: 'Reifezeit', text: 'Hundert Sekunden, dann ist der Käse durch und das Tor geht auf.', ziel: 'halte', soll: 100, viecher: [2, 2, 1], nachschub: { alle: 10, typ: [0, 1, 2, 0], bis: 7 }, start: { bomben: 4, weite: 4, tempo: 3 } },
-    { titel: 'Rampe frei', text: 'Der Briefkasten ist diesmal eine Rakete. Eigentlich ist es ein Briefkasten.', ziel: 'ausgang', viecher: [3, 2, 2], eigenheit: true, nachschub: { alle: 14, typ: [0, 1, 2], bis: 8 }, start: { bomben: 4, weite: 4, tempo: 4 } },
+    { titel: 'Reifezeit', text: 'Hundert Sekunden, dann ist der Käse durch und das Tor geht auf.', ziel: 'halte', soll: 100, viecher: [2, 2, 1], nachschub: { alle: 12, typ: [0, 1, 2, 0], bis: 6 }, start: { bomben: 4, weite: 4, tempo: 3 } },
+    { titel: 'Rampe frei', text: 'Der Briefkasten ist diesmal eine Rakete. Eigentlich ist es ein Briefkasten.', ziel: 'ausgang', viecher: [3, 1, 1], eigenheit: true, nachschub: { alle: 20, typ: [0, 1, 2], bis: 6 }, start: { bomben: 4, weite: 4, tempo: 4 } },
     { titel: 'Das Unbekannte Fladen-Objekt', text: 'Es schwebt, es strahlt, es riecht. Nur wenn die Klappe offen ist, kann ihm jemand etwas.', ziel: 'boss', dicht: 0.3, start: { bomben: 5, weite: 4, tempo: 4 } },
   ],
   boss,
