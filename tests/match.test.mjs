@@ -56,3 +56,7 @@ test('Nachzügler im Modus menschen bekommt keine Kennung, unter der noch eine F
 test('vergebene Farbe gewünscht: die eigene bleibt', () => {
   const m = new Match({ fuellen: 0 }, { saat: 2 }), a = mensch(m, 'A', 'a', { farbe: 4 }), b = mensch(m, 'B', 'b', { farbe: 2 }); m.profil(a.id, { farbe: 2 }); assert.deepEqual([a.farbe, b.farbe], [4, 2]);
 });
+test('Denkmal: Sekunden stehen erst ab fünf Sekunden Standzeit im Telegramm', () => {
+  const texte = steht => { const t = new Set(); for (let saat = 0; saat < 60; saat++) { const m = new Match({ fuellen: 0 }, { saat }), a = mensch(m, 'A'); mensch(m, 'B'); m.start(); Object.assign(m.statistik[a.id], { steht, lebt: steht }); for (const p of m._vergib()) if (p.titel === 'Das Denkmal') t.add(p.text); } return [...t]; };
+  assert.ok(texte(50).length === 1 && !/Sekunden/.test(texte(50)[0])); assert.ok(texte(sek(5)).some(t => /^5 Sekunden/.test(t)));
+});

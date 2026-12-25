@@ -246,7 +246,7 @@ export class Match {
       ['eigentore', 1, 'Eigentor des Tages', s => [`Hat sich ${s.eigentore === 1 ? 'einmal' : s.eigentore + '-mal'} selbst erwischt. Niemand war näher dran.`, `${mal(s.eigentore, 'Ein Treffer', 'Treffer')} ins eigene Hemd. Die Bombe trifft keine Schuld.`]],
       ['opfer', 2, 'Schlechter Umgang', s => [`${s.opfer} Leute umgepustet und jedes Mal „Entschuldigung“ gemurmelt.`, `Nach ${s.opfer} Treffern grüßt im Treppenhaus keiner mehr.`]],
       ['bloecke', 6, 'Abrissbirne', s => [`${s.bloecke} Blöcke zerlegt. Eine Baugenehmigung lag nicht vor.`, `${s.bloecke} Blöcke weg. Jetzt zieht es.`]],
-      ['steht', 0, 'Das Denkmal', s => [`Stand ${prozent(s)} Prozent der Zeit einfach da. Tauben wurden gesichtet.`, `${Math.round(s.steht / 60)} Sekunden lang nichts getan. Das muss man auch erst mal können.`], s => (prozent(s) >= 35 ? prozent(s) : 0)],
+      ['steht', 0, 'Das Denkmal', s => [`Stand ${prozent(s)} Prozent der Zeit einfach da. Tauben wurden gesichtet.`, ...(s.steht >= sek(5) ? [`${Math.round(s.steht / 60)} Sekunden lang nichts getan. Das muss man auch erst mal können.`] : [])], s => (prozent(s) >= 35 ? prozent(s) : 0)],
       ['gerannt', 60, 'Kilometergeld', s => [`${Math.round(s.gerannt)} Felder gelaufen, davon etwa die Hälfte mit Absicht.`, `${Math.round(s.gerannt)} Felder in Socken. Der Boden glänzt.`]],
       ['bumms', 8, 'Ruhestörung', s => [`${s.bumms} Explosionen. Das Ordnungsamt hat nur noch müde abgewinkt.`, `${s.bumms}-mal Rumms. Die Nachbarn haben Eimer aufgestellt, warum auch immer.`]],
       ['dinge', 4, 'Hamsterkauf', s => [`${s.dinge} Sachen eingesteckt. Der Kassenzettel ist noch in Arbeit.`, `${s.dinge} Sachen mitgenommen, keine einzige gebraucht.`]],
