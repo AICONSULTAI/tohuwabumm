@@ -189,6 +189,7 @@ export default {
 
   boden(c, x, y, s, gx, gy, z) {
     const a = (gx + gy) % 2, fein = s >= 34; c.save(); c.beginPath(); c.rect(x, y, s + .6, s + .6); c.clip(); kachel(c, 'boden' + a, x, y, s, (d, K) => maschen(d, K, a)); c.translate(x, y); c.scale(s, s);
+    /* Schein der Stehlampe von links, hier eingebacken statt je Bild */ const hell = g => .17 * max(0, 1 - g / 9) ** 1.6, L = c.createLinearGradient(0, 0, 1, 0); L.addColorStop(0, `rgba(255,214,130,${hell(gx)})`); L.addColorStop(1, `rgba(255,214,130,${hell(gx + 1)})`); c.fillStyle = L; c.fillRect(0, 0, 1.01, 1.01);
     if (fein && z > .955) { oval(c, .33, .66, .075, .07, 'rgba(46,27,43,.5)'); oval(c, .325, .65, .06, .057, z > .98 ? '#B7A48C' : '#A58A7C'); for (const v of [-.02, .02]) oval(c, .325 + v, .65, .011, .011, FADEN); }
     if (fein && z < .05) { c.strokeStyle = 'rgba(248,236,212,.4)'; c.lineWidth = .02; c.beginPath(); c.moveTo(.6, .3); c.bezierCurveTo(.75, .2, .8, .45, .68, .42); c.bezierCurveTo(.56, .4, .7, .25, .86, .36); c.stroke(); }
     c.restore();
@@ -295,7 +296,7 @@ export default {
 
   /* Staub im Lampenlicht */
   stimmung(c, B, H, t) {
-    c.save(); const g = c.createRadialGradient(0, H * .1, 0, 0, H * .1, max(B, H) * .85), a = .15 + sin(t * .7) * .012; g.addColorStop(0, `rgba(255,220,140,${a})`); g.addColorStop(.5, `rgba(255,214,140,${a * .35})`); g.addColorStop(1, 'rgba(60,20,40,.08)'); c.fillStyle = g; c.fillRect(0, 0, B, H);
+    c.save();
     const m = min(B, H) * .004; for (let i = 0; i < 12; i++) { const u = (t * (.012 + zuf(i) * .012) + zuf(i + 3)) % 1, x = B * ((zuf(i + 6) + u * .25 + sin(t * .4 + i) * .02) % 1), y = H * ((zuf(i + 11) + sin(t * .23 + i * 2) * .06 + u * .3) % 1), r = m * (.6 + zuf(i + 8) * .9); c.globalAlpha = sin(u * Math.PI) * .6 * (1 - x / B * .6); c.fillStyle = '#FFF0C8'; c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill(); if (i % 3 === 0) { c.strokeStyle = '#FFF0C8'; c.lineWidth = max(.6, m * .35); c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + m * 3, y - m * 2 * sin(t + i), x + m * 5, y + m * cos(t * .8 + i)); c.stroke(); } }
     c.restore();
   },
