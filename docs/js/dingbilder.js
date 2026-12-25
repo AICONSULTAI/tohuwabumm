@@ -76,12 +76,35 @@ function pechvogel(t) {
   c.restore();
 }
 
+/* Nur auf der Reise: kein Korken, sondern Post. Beide schweben vor einer Strahlensonne, das hat sonst nichts. */
+function sonne(t, farbe) { c.beginPath(); for (let k = 0; k < 9; k++) { const a = k / 9 * TAU + t * 0.4; c.moveTo(0, 0); c.lineTo(Math.cos(a - 0.17) * 0.55, Math.sin(a - 0.17) * 0.55); c.lineTo(Math.cos(a + 0.17) * 0.55, Math.sin(a + 0.17) * 0.55); } c.fillStyle = farbe; c.fill(); }
+function brief(t) {
+  sonne(t, 'rgba(255,214,64,.85)'); c.rotate(-0.1);
+  const rand = () => { c.beginPath(); c.roundRect(-0.43, -0.28, 0.86, 0.58, 0.05); }; rand(); form(null, '#fff', 3.4); rand(); form('#fffdf4', UMRISS, 1.2);
+  /* Luftpostrand */
+  c.save(); rand(); c.clip(); for (let k = -8; k < 12; k++) { const x = k * 0.11; vieleck(x, -0.3, x + 0.055, -0.3, x - 0.06, 0.32, x - 0.115, 0.32); c.fillStyle = k % 2 ? '#e8382d' : '#2f62e8'; c.fill(); } c.fillStyle = '#fffdf4'; c.fillRect(-0.35, -0.2, 0.7, 0.42); c.restore();
+  strich(UMRISS, L * 1.1, -0.34, -0.18, 0, 0.09, 0.34, -0.18); rand(); form(null, UMRISS, 1.2);
+  c.beginPath(); for (let k = 0; k < 14; k++) { const a = k / 14 * TAU, r = k % 2 ? 0.125 : 0.15; c.lineTo(Math.cos(a) * r, 0.05 + Math.sin(a) * r); } c.closePath(); form('#d3202e', '#5e0a12', 0.9); kreis(-0.02, 0.03, 0.055, '#ff8a80', null);
+}
+/* Umriss einer Briefmarke um (0,0): n Zähne waagerecht, m senkrecht */
+export function markenrand(c, b, h, n = 5, m = 6) {
+  const x = -b / 2, y = -h / 2, r = b / n * 0.3; c.beginPath(); c.moveTo(x, y);
+  for (let k = 0; k < n; k++) c.arc(x + (k + 0.5) * b / n, y, r, Math.PI, 0, true); c.lineTo(x + b, y); for (let k = 0; k < m; k++) c.arc(x + b, y + (k + 0.5) * h / m, r, -Math.PI / 2, Math.PI / 2, true); c.lineTo(x + b, y + h);
+  for (let k = 0; k < n; k++) c.arc(x + b - (k + 0.5) * b / n, y + h, r, 0, Math.PI, true); c.lineTo(x, y + h); for (let k = 0; k < m; k++) c.arc(x, y + h - (k + 0.5) * h / m, r, Math.PI / 2, -Math.PI / 2, true); c.closePath();
+}
+function porto(t) {
+  sonne(t, 'rgba(255,255,255,.8)'); c.rotate(0.12); markenrand(c, 0.7, 0.8); form('#fffdf4', UMRISS, 1.2);
+  c.beginPath(); c.rect(-0.25, -0.3, 0.5, 0.6); form('#0f8f7c', '#06443b', 0.8); c.beginPath(); c.moveTo(-0.25, 0.3); c.lineTo(-0.25, 0.14); c.quadraticCurveTo(-0.05, 0.02, 0.25, 0.2); c.lineTo(0.25, 0.3); c.closePath(); c.fillStyle = '#ffd23e'; c.fill();
+  strich('#fff', 0.085, -0.19, -0.04, 0.01, -0.04); strich('#fff', 0.085, -0.09, -0.14, -0.09, 0.06); strich('#fff', 0.1, 0.06, -0.12, 0.14, -0.19, 0.14, 0.08);
+}
+
 export function ding(ziel, art, cx, cy, s, t) {
   c = ziel; const h = Math.sin(t * 3 + art) * 0.025;
   c.save(); c.translate(cx, cy); c.scale(s, s); c.lineCap = c.lineJoin = 'round'; L = Math.max(0.035, Math.min(0.055, 1.2 / s));
   c.fillStyle = 'rgba(15,8,20,.3)'; c.beginPath(); c.ellipse(0.02, 0.4, 0.32 + h, 0.085, 0, 0, TAU); c.fill();
   c.translate(0, h - 0.03);
-  if (art >= 9) { c.scale(0.96, 0.96); pechvogel(t); }
+  if (art === 10) brief(t); else if (art === 11) porto(t);
+  else if (art >= 9) { c.scale(0.96, 0.96); pechvogel(t); }
   else { korken(art === 8 ? '#fff0b8' : '#fff9ea'); c.save(); c.scale(1.12, 1.12); SYMBOLE[FOLGE[art] || 'bombe'](); c.restore(); }
   c.restore();
 }
