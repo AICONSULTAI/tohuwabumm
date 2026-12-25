@@ -1,0 +1,9 @@
+/* Bild einer Seite: node werkzeug/knipse.mjs <url-oder-pfad-ab-Projekt> <ziel.png> [breite] [höhe] [js-Bedingung]
+   Startet dafür einen kleinen Dateiserver über das Projekt. Ist die Bedingung nach 8 s nicht wahr, wird trotzdem geknipst. */
+import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import { createRequire } from 'node:module'; import { execSync } from 'node:child_process';
+const req = createRequire(import.meta.url); let pw; try { pw = req('playwright'); } catch { pw = createRequire(execSync('npm root -g').toString().trim() + '/')('playwright'); }
+const root = path.resolve(import.meta.dirname, '..'), T = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.svg': 'image/svg+xml', '.json': 'application/json' };
+const srv = http.createServer((q, a) => { const p = path.join(root, decodeURIComponent(new URL(q.url, 'http://x').pathname)); if (!p.startsWith(root) || !fs.existsSync(p) || fs.statSync(p).isDirectory()) { a.writeHead(404); a.end(); return; } a.writeHead(200, { 'content-type': T[path.extname(p)] || 'application/octet-stream' }); a.end(fs.readFileSync(p)); }).listen(0);
+const [url, ziel, b = 1000, h = 1200, bed = "document.title==='fertig'"] = process.argv.slice(2), br = await pw.chromium.launch(), s = await br.newPage({ viewport: { width: +b, height: +h } });
+s.on('pageerror', e => console.log('FEHLER', e.message)); s.on('console', m => m.type() === 'error' && console.log('KONSOLE', m.text()));
+await s.goto(/^http/.test(url) ? url : `http://localhost:${srv.address().port}/${url}`); await s.waitForFunction(bed, null, { timeout: 8000 }).catch(() => console.log('Bedingung nicht erfüllt')); await s.screenshot({ path: ziel }); await br.close(); srv.close(); console.log('gespeichert', ziel);

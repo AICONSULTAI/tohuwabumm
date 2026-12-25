@@ -1,0 +1,1 @@
+/* PLATZHALTER */ export const REGEL = {};

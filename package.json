@@ -1,0 +1,14 @@
+{
+  "name": "tohuwabumm",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Bomben-Arena für bis zu acht Leute in acht unmöglichen Welten, für Handy und Laptop",
+  "type": "module",
+  "scripts": {
+    "start": "node server/local.mjs",
+    "version:setzen": "node werkzeug/version.mjs",
+    "test": "node --test tests/*.test.mjs && node werkzeug/version.mjs --pruefen",
+    "test:browser": "node tests/browser.mjs",
+    "deploy": "npx wrangler deploy"
+  }
+}

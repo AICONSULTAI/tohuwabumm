@@ -1,0 +1,22 @@
+<!doctype html><meta charset="utf-8"><title>Musterbogen</title><style>body{margin:0;background:#222}canvas{display:block}</style><canvas id="c"></canvas>
+<script type="module">
+/* Prüfbild einer Welt: ?w=teich&s=64&t=1.2  Arena-Ausschnitt mit allem, darunter Figuren in allen Blickrichtungen und Farben */
+import { FARBEN, FELD, BODEN } from '../docs/js/konfig.js'; import { ding } from '../docs/js/dingbilder.js';
+const q = new URLSearchParams(location.search), w = (await import('../docs/js/welten/' + (q.get('w') || 'teich') + '.js')).default, s = +(q.get('s') || 64), t = +(q.get('t') || 1.2);
+const W = 13, H = 7, cv = document.getElementById('c'), c = cv.getContext('2d'); cv.width = (W + 2.4) * s; cv.height = (H + 2.4 + 9.2) * s; const X = 1.2 * s, Y = 1.4 * s, z = (x, y) => { const v = Math.sin(x * 127.1 + y * 311.7) * 43758.5; return v - Math.floor(v); };
+c.save(); c.beginPath(); c.rect(0, 0, cv.width, (H + 2.6) * s); c.clip(); w.rand(c, X, Y, W, H, s);
+for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) w.boden(c, X + x * s, Y + y * s, s, x, y, z(x, y));
+for (let k = 1; k <= 6; k++) w.extra(c, X + (5 + k) * s, Y + 6 * s, s, k, t);
+const art = (x, y) => x % 2 && y % 2 ? 1 : (x > 7 && y < 4 && z(x, y) > .3) ? 2 : 0;
+const fl = [[2, 2, 15], [1, 2, 10], [0, 2, 2], [3, 2, 10], [4, 2, 8], [2, 1, 5], [2, 0, 4], [2, 3, 5], [2, 4, 1]].filter(([x, y]) => !art(x, y)); for (const [x, y, f] of fl) w.flamme(c, X + (x + .5) * s, Y + (y + .5) * s, s, f, .35, t);
+for (let y = 0; y < H; y++) { for (let x = 0; x < W; x++) { const a = art(x, y), p = [X + x * s, Y + y * s]; if (a === 1) w.fest(c, ...p, s, x, y, z(x, y)); if (a === 2) w.weich(c, ...p, s, x, y, z(x, y)); }
+  if (y === 4) for (let k = 0; k < 5; k++) w.zerfall(c, X + (8 + k) * s, Y + 4 * s, s, .1 + k * .2, z(k, 3));
+  if (y === 4) for (let k = 0; k < 4; k++) w.bombe(c, X + (4.5 + k) * s, Y + 4.5 * s, s, t + k * .13, k / 3.2);
+  if (y === 6) for (let k = 0; k < 5; k++) ding(c, k, X + (.5 + k) * s, Y + 6.5 * s, s, t);
+  if (y === 0) for (let k = 0; k < 4; k++) w.figur(c, X + (4.5 + k) * s, Y + .5 * s, s, { farbe: FARBEN[k], hut: k, blick: [3, 2, 1, 4][k], gang: .3, t, z: z(k, 9), stimmung: 'normal', u: 0 }); }
+w.stimmung(c, cv.width, (H + 2.6) * s, t); c.restore();
+c.fillStyle = w.farben.boden; c.fillRect(0, (H + 2.6) * s, cv.width, 9 * s);
+for (let k = 0; k < 8; k++) for (let b = 0; b < 3; b++) w.figur(c, (1 + k * 1.75) * s, (H + 3.9 + b * 1.6) * s, s, { farbe: FARBEN[k], hut: (k + b * 4) % 12, blick: [3, 2, 1][b], gang: (k / 8 + b * .1) % 1, t, z: z(k, b), stimmung: 'normal', u: 0 });
+['jubel', 'angst', 'raus', 'raus', 'raus', 'normal'].forEach((st, k) => w.figur(c, (1 + k * 1.75) * s, (H + 8.7) * s, s, { farbe: FARBEN[k], hut: k + 1, blick: k === 5 ? 4 : 3, gang: -1, t, z: z(k, 5), stimmung: st, u: [0, 0, .2, .5, .85, 0][k] }));
+c.save(); c.translate(11.4 * s, (H + 7.6) * s); c.beginPath(); c.rect(0, 0, 3.6 * s, 2.3 * s); c.clip(); w.karte(c, 3.6 * s, 2.3 * s, t); c.restore(); document.title = 'fertig';
+</script>
