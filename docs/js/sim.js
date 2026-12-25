@@ -238,7 +238,7 @@ export class Sim {
   _zaehleBomben() { for (const p of this.zustand.spieler) { let n = 0; for (const b of this.zustand.bomben) if (b.besitzer === p.id && b.art === 0 && !b.gratis) n++; p.gelegt = n; } }
 
   _trete(p, r) {
-    const b = this._bombeBei(Math.round(p.x) + RX[r], Math.round(p.y) + RY[r]); if (!b || b.r === r || this.vorbei) return;
+    const b = this._bombeBei(Math.round(p.x) + RX[r], Math.round(p.y) + RY[r]); if (!b || b.r === r || (b.halt && b.dann === r) || this.vorbei) return;   // rollt schon so oder biegt gleich ab
     const x = Math.round(b.x), y = Math.round(b.y);
     if (this._ruf('tritt', b, r) || this.rolle(b, r)) this.ereignis(['tritt', x, y]);
   }

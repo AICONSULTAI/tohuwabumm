@@ -296,3 +296,8 @@ test('Zusagen an die Vorhersage: Geisterlauf braucht nur zustand, Leiden endet v
   const { sim, p } = arena([[4, 4], [12, 8]]); sim.leide(p[0], LEIDEN_NR.lahm, 1); laufe(sim, 1, { 0: { r: 2 } }); assert.ok(Math.abs(p[0].x - 4 - R.tempoGrund / TPS) < 1e-3);
   Object.assign(p[0], { x: 4, starr: 1 }); laufe(sim, 1, { 0: { r: 2 } }); assert.equal(p[0].x, 4); assert.equal(p[0].starr, 0);
 });
+
+test('Quer getretene rollende Bombe meldet den Tritt nur einmal', () => {
+  const { sim, p } = arena([[4, 3], [12, 8]]); p[0].stiefel = 1; const b = sim.legeBombe(null, { x: 3, y: 4, zuender: 900 }); sim.rolle(b, 2); laufe(sim, 5); assert.ok(b.x > 3.5 && b.x < 4);
+  const l = laufe(sim, 12, { 0: { r: 3 } }); assert.equal(hat(l, 'tritt').length, 1); assert.equal(b.x, 4); assert.equal(b.r, 3); laufe(sim, 60); assert.deepEqual([b.x, b.y, b.r], [4, 8, 0]);
+});
