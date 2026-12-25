@@ -3,9 +3,10 @@
    Kern ist eine Gefahrenkarte über die Zeit: je Feld eine 32-Bit-Maske, ein Bit je 6 Schritte (3,2 s Voraus-
    schau, länger als Zünder + Flamme). Darauf sucht flute() Wege in Raum und Zeit, Warten inbegriffen: ein Knoten
    ist (Feld, zusammenhängende begehbare Zeitspanne), gesucht ist jeweils die früheste Ankunft. */
-import { FELD, BODEN, DING, LEIDEN, REGELWERK as R, RX, RY, TPS, sek, wuerfel, gegen, klemme } from './konfig.js';
+import { FELD, BODEN, DING, LEIDEN, TAT, REGELWERK as R, RX, RY, TPS, sek, wuerfel, gegen, klemme } from './konfig.js';
 import { tempoVon } from './bewegung.js';
 import { vorhersage } from './eigenheiten.js';
+import { ETAPPEN, KAPITEL } from './reise/etappen.js';
 
 const SCHEIBE = 6, SCHEIBEN = 32, SICHT = SCHEIBE * SCHEIBEN, MAXF = 260, NIE = 30000, STROM = 1.25;
 
@@ -119,7 +120,7 @@ function baueKarte(z, o) {
   }
   for (let i = 0; i < N; i++) if (auf[i] < NIE && z.feld[i] === FELD.WEICH) zu[i] = spanne(0, auf[i] + 2);
   for (let k = 0; k < bn; k++) zu[bi[k]] |= spanne(0, bt[k]);
-  const w = z.eigenheit && (z.welle || (z.warnung && z.warnung.art === 'welle' ? z.warnung : null));
+  const w = (z.eigenheit || z.reise) && (z.welle || (z.warnung && z.warnung.art === 'welle' ? z.warnung : null));
   if (w) {                                                                // Welle treibt Figuren bis zu drei Felder ab: Gefahr dort gilt schon hier
     const ab = z.welle ? 0 : w.rest, d = RY[w.r] * W + RX[w.r];
     for (let q = 0; q < N; q++) { const i = d < 0 ? N - 1 - q : q; let m = 0; for (let s = 1, x = i % W, y = (i / W) | 0; s <= 3; s++) { x += RX[w.r]; y += RY[w.r]; if (x < 0 || y < 0 || x >= W || y >= H || z.feld[y * W + x] !== FELD.LEER) break; m |= tod[y * W + x]; } tod[i] |= m & spanne(ab, ab + 110); }
@@ -128,6 +129,7 @@ function baueKarte(z, o) {
   for (const s of z.sprossen) zu[s.i] |= spanne(s.rest - 6, SICHT);
   if (o.wesen) for (const q of z.wesen) if (q.art === 'sauger' && !(q.kaputt > 0) && z.tick > 60) { const x = Math.round(q.x), y = Math.round(q.y); zu[y * W + x] |= spanne(0, 50); const X = x + RX[q.r | 0], Y = y + RY[q.r | 0]; if (X >= 0 && Y >= 0 && X < W && Y < H) zu[Y * W + X] |= spanne(0, 60); }
   if (z.rest < SICHT) torschluss(z);
+  if (z.reise) { const m = LAUER[o.stufe | 0]; for (let i = 0; i < N; i++) tod[i] |= m[i]; }
 }
 
 /* Prüfungen überschreiben die Karte; der Plan holt sich seine danach zurück */
@@ -234,6 +236,117 @@ function markiere(F) {
   for (let k = F.n - 1; k >= 0; k--) { const s = liste[k]; if (gut[s] && vor[s] >= 0) gut[vor[s]] = 1; }
 }
 
+/* ---------- Reise: Viecher, Endgegner, Geschosse und Zonen ---------- */
+/* LAUER[stufe]: wo ein Wesen in welcher Zeitscheibe wohl IST. 0 vorsichtig, 1 knapp, 2 nur, was fast sicher kommt.
+   sorge: wie ungemütlich ein Feld auf Dauer ist, 0..1. masse[k]: wie viele Treffer dort in ZIELZEIT[k] Schritten zu erwarten sind. */
+const LAUER = [0, 1, 2].map(() => new Int32Array(MAXF)), sorge = new Float32Array(MAXF), masse = [0, 1].map(() => new Float32Array(MAXF)), ZIELZEIT = [168, 290];
+const NACH = [30, 10], besuch = new Float32Array(MAXF), LANGE = 200;                         // so oft kommt dort in den nächsten LANGE Schritten voraussichtlich ein Viech vorbei
+const SCHWELLE = [0.03, 0.1, 0.3], BLICK = [120, 70, 30], RENNT = 2.9, HOLT = 33;   // ab welcher Wahrscheinlichkeit und wie weit voraus eine Stufe Viecher fürchtet
+const spur = new Int16Array(MAXF), ichweit = [new Int16Array(MAXF), new Int16Array(MAXF)], vA = new Float32Array(MAXF * 4), vB = new Float32Array(MAXF * 4), lA = new Int16Array(MAXF * 4), lB = new Int16Array(MAXF * 4), orte = new Int16Array(MAXF), summe = new Float32Array(MAXF); let sperre = -1;
+const ruht = q => (q.tat === TAT.KOMMT || q.tat === TAT.BETAEUBT ? Math.max(0, (q.dauer || 72) - q.uhr) : 0);
+const passt = (z, x, y, fliegt) => { if (x < 0 || y < 0 || x >= W || y >= H) return false; const i = y * W + x, f = z.feld[i]; return fliegt ? f !== FELD.FEST : f === FELD.LEER && i !== sperre && !bombeBei(z, x, y); };
+const droht = (k, i, von, bis) => { const m = spanne(von, bis); for (; k >= 0; k--) LAUER[k][i] |= m; };   // gilt für diese Stufe und alle vorsichtigeren
+/* Nachbarfeld je Richtung oder -1, einmal für Läufer, einmal für Flieger */
+const nachbar = [new Int16Array(MAXF * 4), new Int16Array(MAXF * 4)], bombig = new Uint8Array(MAXF);
+function nachbarn(z) {
+  bombig.fill(0, 0, N); for (const b of z.bomben) if (!b.flug && b.art !== 1) bombig[klemme(Math.round(b.y), 0, H - 1) * W + klemme(Math.round(b.x), 0, W - 1)] = 1; if (sperre >= 0) bombig[sperre] = 1;
+  for (let i = 0; i < N; i++) { const x = i % W; for (let r = 1; r <= 4; r++) { const X = x + RX[r], j = i + RX[r] + RY[r] * W, da = X >= 0 && X < W && j >= 0 && j < N; nachbar[0][i * 4 + r - 1] = da && z.feld[j] === FELD.LEER && !bombig[j] ? j : -1; nachbar[1][i * 4 + r - 1] = da && z.feld[j] !== FELD.FEST ? j : -1; } }
+}
+function breite(d, start, tiefe, fliegt) {                                // Laufwege eines Wesens ab start in Feldern
+  const nb = nachbar[fliegt ? 1 : 0]; d.fill(-1, 0, N); d[start] = 0; reihe[0] = start; let n = 1;
+  for (let q = 0; q < n; q++) { const i = reihe[q]; if (d[i] >= tiefe) break; for (let k = i * 4; k < i * 4 + 4; k++) { const j = nb[k]; if (j >= 0 && d[j] < 0) { d[j] = d[i] + 1; reihe[n++] = j; } } }
+  return n;
+}
+/* Eine Wolke aus Wahrscheinlichkeiten läuft so, wie Viecher eben laufen (viecher.js). ernte: auch sorge und masse füllen */
+function viechGefahr(z, q, ernte) {
+  const v = q.tempo || 2, je = TPS / v, ab = ruht(q), fliegt = q.verhalten === 'flieger', x0 = klemme(Math.round(q.x), 0, W - 1), y0 = klemme(Math.round(q.y), 0, H - 1), i0 = y0 * W + x0;
+  if (q.verhalten === 'renner' && (q.tat === TAT.HOLTAUS || q.tat === TAT.ANGRIFF)) {   // rennt gleich oder schon: eine gerade Linie, danach benommen
+    const r = q.r | 0, t0 = q.tat === TAT.HOLTAUS ? Math.max(0, HOLT - q.uhr) : 0, eil = je / RENNT; let n = 0, x = x0, y = y0; while (n < 20 && passt(z, x + RX[r], y + RY[r], false)) { x += RX[r]; y += RY[r]; n++; }
+    const bis = t0 + (n + 0.6) * eil + 4; droht(2, i0, 0, t0 + eil + 6); for (let k = 1, X = x0, Y = y0; k <= n; k++) { X += RX[r]; Y += RY[r]; droht(2, Y * W + X, t0 + (k - 1.1) * eil - 4, Math.min(bis, t0 + (k + 1) * eil + 6)); }
+    if (ernte) { masse[0][y * W + x] += 0.8; masse[1][y * W + x] += 0.4; } return;
+  }
+  const zx = klemme(q.zx ?? x0, 0, W - 1), zy = klemme(q.zy ?? y0, 0, H - 1), rest = Math.abs(zx - q.x) + Math.abs(zy - q.y), i1 = zy * W + zx; droht(2, i0, ab, ab + 8 + rest * je);
+  if (q.verhalten === 'jaeger') { const n = breite(weit, i1, 7, false); for (let k = 0; k < n; k++) { const i = reihe[k], a = ab + (rest + weit[i] - 0.82) * je; droht(0, i, a, ab + (ernte ? BLICK[0] : LANGE)); droht(1, i, a, ab + 60); } }   // der kommt wirklich nach
+  if (ernte && q.verhalten === 'renner') for (let r = 1; r <= 4; r++) for (let k = 1, x = zx, y = zy; k <= 7; k++) { x += RX[r]; y += RY[r]; if (!passt(z, x, y, false)) break; sorge[y * W + x] += 0.3; }
+  const jagt = q.verhalten === 'jaeger' ? 0.72 : fliegt ? 0.35 : 0, treu = fliegt ? 0.8 : 0.72, ich = ichweit[fliegt ? 1 : 0], ende = ernte ? ZIELZEIT[1] : LANGE, e0 = Math.max(0, Math.round((ZIELZEIT[0] - ab) / je - rest)), e1 = Math.max(0, Math.round((ZIELZEIT[1] - ab) / je - rest));
+  const nb = nachbar[fliegt ? 1 : 0]; let a = vA, b = vB, la = lA, lb = lB, na = 1; la[0] = i1 * 4 + (q.r || 1) - 1; a[la[0]] = 1;
+  for (let n = 0; n < 16; n++) {
+    const t = ab + (rest + n) * je; let ns = 0; for (let k = 0; k < na; k++) { const s = la[k], i = s >> 2; if (!summe[i]) orte[ns++] = i; summe[i] += a[s]; }
+    for (let o = 0; o < ns; o++) {
+      const i = orte[o], p = summe[i]; summe[i] = 0;
+      if (ernte) { if (n < 5) sorge[i] += p * (0.55 - n * 0.09); if (z.feld[i] === FELD.LEER) { if (n === e0) masse[0][i] += p; if (n === e1) masse[1][i] += p; } }
+      if (t < LANGE) besuch[i] += p;
+      if (t < ab + BLICK[0] && p >= SCHWELLE[0]) for (let k = 2; k >= 0; k--) if (p >= SCHWELLE[k] && t < ab + BLICK[k]) { droht(k, i, t - 0.82 * je, t + 0.72 * je + 2); if (k < 2) droht(k, i, t, t + 0.72 * je + NACH[k]); break; }
+    }
+    const letzter = t > ende || (ernte && n >= e1); let nb2 = 0; const dazu = (s, p) => { if (!b[s]) lb[nb2++] = s; b[s] += p; };
+    for (let k = 0; k < na; k++) {
+      const s = la[k]; let p = a[s]; a[s] = 0; if (letzter || p < 0.004) continue; const i = s >> 2, z0 = i * 4, r0 = s & 3, zur = (r0 + 2) & 3;
+      if (jagt && ich[i] >= 0) { let br = -1, wert = ich[i]; for (let r = 0; r < 4; r++) { const j = nb[z0 + r], d = j >= 0 ? ich[j] : -1; if (d >= 0 && d < wert) { wert = d; br = r; } } if (br >= 0) dazu(nb[z0 + br] * 4 + br, p * jagt); else dazu(s, p * jagt); p *= 1 - jagt; }
+      let vor = 0; for (let r = 0; r < 4; r++) if (r !== zur && nb[z0 + r] >= 0) vor++;
+      if (!vor) { if (nb[z0 + zur] >= 0) dazu(nb[z0 + zur] * 4 + zur, p); else dazu(s, p); continue; }
+      const g = nb[z0 + r0] >= 0 ? p * treu : 0, h = (p - g) / vor; for (let r = 0; r < 4; r++) if (r !== zur && nb[z0 + r] >= 0) dazu(nb[z0 + r] * 4 + r, h + (r === r0 ? g : 0));
+    }
+    if (letzter) break; const c = a, lc = la; a = b; b = c; la = lb; lb = lc; na = nb2;
+  }
+}
+const kante = (q, i) => Math.max(Math.abs(i % W - q.x), Math.abs(((i / W) | 0) - q.y)) - q.gross / 2;   // Abstand eines Feldes vom Rand des Endgegners
+function bossGefahr(z, q, vx, vy, ernte) {
+  const ab = ruht(q), v = klemme(bossBlatt(z).tempo ?? q.tempo ?? 1.2, 0, 2.4), schnell = Math.hypot(vx, vy);
+  for (let i = 0; i < N; i++) {
+    if (z.feld[i] === FELD.FEST) continue; const e = kante(q, i); if (q.harmlos) { if (e < 0.3) droht(0, i, 42, 96); continue; }   // liegt gerade flach oder ist weg, bleibt es aber nicht
+    const a = e < 0.45 ? ab : v ? ab + (e - 0.45) / v * TPS : NIE; if (e < 0.15) droht(2, i, ab, ab + 40);
+    droht(0, i, a, ab + 96); droht(1, i, a, ab + 50); const nah = v ? 3 : 1.2; if (ernte && e < nah) sorge[i] += 0.8 * (1 - Math.max(0, e) / nah);
+  }
+  if (schnell > 0.3 && !ab && !q.harmlos) for (let t = 0; t <= 60; t += 6) { const p = { x: q.x + vx * t / TPS, y: q.y + vy * t / TPS, gross: q.gross }; for (let i = 0; i < N; i++) if (kante(p, i) < 0.4) droht(schnell > 3 || t < 30 ? 2 : 1, i, t - 9, t + 12); }
+}
+function geschossGefahr(z, q) {
+  const T = Math.min(SICHT, q.leben ?? SICHT); let i0 = -1;
+  for (let t = 0; t <= T; t += 3) {
+    const x = q.x + q.vx * t / TPS, y = q.y + q.vy * t / TPS, X = Math.round(x), Y = Math.round(y); if (X < 0 || Y < 0 || X >= W || Y >= H || (!q.durch && z.feld[Y * W + X] !== FELD.LEER && Y * W + X !== i0)) break; if (i0 < 0) i0 = Y * W + X;
+    for (let b = Y - 1; b <= Y + 1; b++) for (let a = X - 1; a <= X + 1; a++) if (a >= 0 && b >= 0 && a < W && b < H && Math.abs(a - x) < 0.8 && Math.abs(b - y) < 0.8) droht(2, b * W + a, t - 5, t + 5);
+  }
+}
+/* Alles, was die Wesen gerade treiben. akte: was über den Endgegner bekannt ist. bombe: Feld, auf dem gleich eine liegt und Läufern den Weg versperrt */
+function belaure(z, akte, ernte, bombe = -1) {
+  for (const m of LAUER) m.fill(0, 0, N); besuch.fill(0, 0, N); sperre = bombe; if (!ernte) nachbarn(z);
+  for (const q of z.wesen) {
+    if (q.tat === TAT.STIRBT) continue;
+    if (q.art === 'boss') bossGefahr(z, q, akte ? akte.vx : 0, akte ? akte.vy : 0, ernte); else if (q.harmlos) continue;
+    else if (q.art === 'viech') viechGefahr(z, q, ernte); else if (q.art === 'geschoss') geschossGefahr(z, q);
+  }
+  for (const q of z.zonen) droht(2, q.i, q.warn > 0 ? q.warn - 8 : 0, q.warn + q.heiss + 3);
+  sperre = -1;
+}
+/* Wie viele Felder erreicht man von jedem Feld aus in vier Schritten? In Sackgassen wird man gestellt. */
+const platz = new Uint8Array(MAXF), stapel = new Int16Array(64), gesehen = new Int16Array(MAXF);
+function spielraum(z, s) {
+  if (platz[s]) return platz[s]; stapel[0] = s; gesehen[s] = s + 1; let n = 1, von = 0;
+  for (let d = 0; d < 4 && n < 24; d++) { const bis = n; for (; von < bis; von++) { const i = stapel[von], x = i % W; for (let r = 1; r <= 4; r++) { const X = x + RX[r], j = i + RX[r] + RY[r] * W; if (X < 0 || X >= W || j < 0 || j >= N || gesehen[j] === s + 1 || z.feld[j] !== FELD.LEER || zu[j] & 1) continue; gesehen[j] = s + 1; stapel[n++] = j; } } }
+  return platz[s] = n;
+}
+/* Einmal je Plan, danach steht auch fest, wie weit alle von mir weg sind und wo Bomben etwas treffen */
+function erkunde(z, ich, akte) {
+  W = z.w; H = z.h; N = W * H; sorge.fill(0, 0, N); masse[0].fill(0, 0, N); masse[1].fill(0, 0, N);
+  const i = klemme(Math.round(ich.y), 0, H - 1) * W + klemme(Math.round(ich.x), 0, W - 1); nachbarn(z); breite(ichweit[0], i, 40, false); breite(ichweit[1], i, 40, true);
+  belaure(z, akte, true); LAUER.forEach((m, k) => lauer0[k].set(m)); besuch0.set(besuch);
+}
+const DRUCK = 30, LEBEN = 150;                                                         // so viel wie ein paar Viecher ist das eigene Leben wert
+const lauer0 = LAUER.map(() => new Int32Array(MAXF)), besuch0 = new Float32Array(MAXF), zurueck = () => { LAUER.forEach((m, k) => m.set(lauer0[k])); besuch.set(besuch0); };
+/* Wie weit ist es von jedem Feld zum nächsten Ziel, wenn man sich den Weg freisprengen muss? */
+function spure(z, ziele) {
+  spur.fill(NIE, 0, N); const l = []; for (const i of ziele) { spur[i] = 0; l.push(i); }
+  for (let q = 0; q < l.length && q < 4000; q++) { const i = l[q], x = i % W, y = (i / W) | 0; for (let r = 1; r <= 4; r++) { const X = x + RX[r], Y = y + RY[r], j = Y * W + X; if (X < 0 || Y < 0 || X >= W || Y >= H || z.feld[j] === FELD.FEST) continue; const d = spur[i] + (z.feld[j] === FELD.WEICH ? 5 : 1); if (d < spur[j]) { spur[j] = d; l.push(j); } } }
+}
+/* Auf der Strömung liegt eine Bombe beim Knall woanders */
+function treibtNach(z, i, t) {
+  if (!z.eigenheit || z.welt !== 'teich') return i;
+  for (let u = 41; u < t; u += 42) { const r = z.boden[i], x = i % W + RX[r], y = ((i / W) | 0) + RY[r]; if (!(r >= 1 && r <= 4) || !passt(z, x, y, false)) break; i = y * W + x; } return i;
+}
+const weiche = z => { let n = 0; for (const f of z.feld) if (f === FELD.WEICH) n++; return n; };
+const FRIST = [26, 36, 46];                                               // Zünder, dazu ein kurzer oder längerer Anmarsch, in Beobachtungen zu 6 Schritten
+const bossBlatt = z => KAPITEL[ETAPPEN[z.reise.nr]?.kapitel]?.boss || {};
+const verwundbar = (akte, tat) => tat !== TAT.KOMMT && tat !== TAT.STIRBT && (!akte.wund || akte.wund.includes(tat));
+
 const WERT = []; for (const [id, w] of Object.entries({ bombe: 24, weite: 22, tempo: 22, stiefel: 17, schleuder: 9, stachel: 12, fern: 13, schild: 27, super: 30, pech: 0 })) WERT[DING[id]] = w;
 const NAME = Object.keys(DING), HABE = NAME.map(id => (id === 'bombe' ? 'bomben' : id)), VOLL = { bomben: 8, weite: 10, tempo: 8 };
 const NICHTS = Object.freeze({ r: 0, b: false, a: false });
@@ -249,6 +362,7 @@ export class Ki {
     this.letzterTick = tick; this.zuender = 0; this.naechster = tick + 1 + (this.saat % this.s.takt); this.weg = []; this.wegAb = []; this.k = 0; this.ziel = -1; this.zielArt = ''; this.r = 0; this.seitWechsel = 99;
     this.bombeAb = tick + (this.staerke === 2 ? 10 : 30); this.traumBis = 0; this.drueckB = false; this.drueckA = false; this.stoss = 0; this.stossBis = 0; this.fest = 0; this.fx = -9; this.fy = -9; this.meide = -1; this.meideBis = 0; this.dichtBis = 0;
     this.wander = -1; this.wanderBis = 0; this.falle = -1; this.falleBis = 0; this.falleWert = 0; this.geistR = 0; this.geistBis = 0;
+    this.letzteBombe = tick; this.probe = null; this.akte = null; this.liegtSeit = new Map();
     this.schlecht = new Int32Array(MAXF);                                 // > tick: kein Sprengplatz; < -tick: geprüft und gut
   }
 
@@ -258,16 +372,17 @@ export class Ki {
     if (!ich) return NICHTS;
     if (z.tick < this.letzterTick || z.tick > this.letzterTick + 90) this._neu(z.tick);
     this.letzterTick = z.tick; this.drueckB = this.drueckA = false;
-    if (!ich.lebt) return ich.geist ? this._spuke(z, ich) : NICHTS;
+    if (z.reise) this._beobachte(z);
+    if (!ich.lebt) return ich.geist ? (z.reise ? this._helfe(z, ich) : this._spuke(z, ich)) : NICHTS;
     if (ich.starr > 0) return NICHTS;
-    if (z.tick >= this.naechster) { this.naechster = z.tick + this.s.takt + (this.zufall() < 0.3 ? 1 : 0); this._plane(z, ich); }
+    if (z.tick >= this.naechster) { this.naechster = z.tick + this.s.takt + (this.zufall() < 0.3 ? 1 : 0); if (z.reise) this._reise(z, ich); else this._plane(z, ich); }
     const r = this._lenke(z, ich);
     return { r, b: this.drueckB, a: this.drueckA };
   }
 
   /* ---------- Wahrnehmung ---------- */
   _sicht(z, ich) {                                                        // Optionen für baueKarte: was diese Figur gerade von den Bomben weiß
-    const s = this.s, trueb = z.regel === 'nebel' ? 4.5 : z.dunkel > 0.5 ? 3.5 : 99, muede = klemme((z.tick - sek(40)) / sek(45), 0, 1), blind = s.blind + s.muede * muede,
+    const s = this.s, trueb = z.regel === 'nebel' ? 4.5 : z.dunkel > 0.5 ? 3.5 : 99, muede = klemme((z.tick - sek(40)) / sek(45), 0, 1), blind = (s.blind + s.muede * muede) * (z.reise ? 0.3 : 1),
       reaktion = s.reaktion * (z.dunkel > 0.5 ? 1.8 : 1) * (1 + muede);   // lange Runden zehren an der Aufmerksamkeit
     return {
       puffer: s.puffer, fremdFern: this.id, wesen: this.staerke > 0,
@@ -535,6 +650,159 @@ export class Ki {
       if (ich.stiefel && vorn) { const i = this._rolltBis(z, vorn, r, []); if (i >= 0 && geht(vorn, i, vorn.rest)) { this.stoss = r; this.stossBis = z.tick + 14; return; } }
     }
     this.weg = m.weg; this.wegAb = m.ab; this.k = 0; this.ziel = -1; this.zielArt = 'not';
+  }
+
+  /* ---------- Reise: gemeinsam gegen Viecher und Endgegner ---------- */
+  /* Merkt sich, wie schnell der Endgegner wirklich ist und nach welchen Taten er eine Zünderlänge später verwundbar war */
+  _beobachte(z) {
+    const q = z.wesen.find(o => o.art === 'boss'); if (!q) return; const { wund, koeder } = bossBlatt(z), a = this.akte ||= { x: q.x, y: q.y, tick: z.tick, vx: 0, vy: 0, war: [], wund, koeder }, dt = z.tick - a.tick; this.lern ||= new Map(); if (dt < 6) return;
+    a.vx = (q.x - a.x) * TPS / dt; a.vy = (q.y - a.y) * TPS / dt; a.x = q.x; a.y = q.y; a.tick = z.tick;
+    if (!wund) return; a.war.push(this._lage(z, q)); if (a.war.length > 47) a.war.shift();
+    FRIST.forEach((f, j) => { const k = a.war[a.war.length - 1 - f]; if (k === undefined) return; const n = this.lern.get(k + j) || [0, 0]; n[0]++; if (wund.includes(q.tat)) n[1]++; this.lern.set(k + j, n); });
+  }
+  _lage(z, q) { return ((z.reise.nr * 40 + q.tat) * 24 + Math.min(23, (q.uhr / 24) | 0)) * 4; }
+  /* Wie wahrscheinlich ist er verwundbar, wenn die Bombe hochgeht, die ich in t Schritten lege? Anfangs geraten, dann aus Erfahrung */
+  _offen(z, q, t, j) {
+    const a = this.akte; if (!a?.wund) return 1; const n = this.lern.get(this._lage(z, q) + j) || [0, 0], lang = t + this.zuender, jetzt = a.wund.includes(q.tat) && (q.dauer ? q.dauer - q.uhr > lang : q.uhr + t < 50) ? 6 : 0;
+    return (n[1] + 0.7 + jetzt) / (n[0] + 2 + jetzt);
+  }
+  _reise(z, ich) {
+    const s = this.s, zuf = this.zufall, tick = z.tick, sicht = this._sicht(z, ich), v = tempoVon(ich, z) * (this.staerke === 2 ? 0.97 : 0.93);
+    this.zuender = z.regel === 'turbo' ? sek(1.5) : z.regel === 'flummi' ? sek(3.1) : R.zuender; for (const b of z.bomben) if (b.art === 0 && !b.fern && b.besitzer >= 0) { this.zuender = b.zuender; break; }
+    this.freunde = z.spieler.filter(p => p !== ich && p.lebt); const hier = klemme(Math.round(ich.y), 0, z.h - 1) * z.w + klemme(Math.round(ich.x), 0, z.w - 1);
+    const leiden = leidenId(ich), weite = leiden === 'mickrig' ? 1 : ich.super ? Math.max(z.w, z.h) : ich.weite, darf = leiden !== 'sperre', vorrat = ich.bomben - ich.gelegt, waffe = { weite, stachel: ich.stachel };
+    this.stoss = 0; erkunde(z, ich, this.akte); if (leiden === 'schiss' && vorrat > 0 && !bombeBei(z, hier % W, (hier / W) | 0)) sicht.plus = [{ i: hier, t: this.zuender, ...waffe }];
+    sicht.stufe = 0; if (this._klingel(z, ich, sicht)) return;
+    for (;; sicht.stufe++) {                                              // erst mit reichlich Abstand planen, dann immer knapper
+      baueKarte(z, sicht); for (const d of z.dinge) if (d.art === DING.pech && d.i !== hier && sicht.stufe < 2) zu[d.i] = -1;
+      flute(F1, z, ich, v, 1, 0); if (F1.sicher || sicht.stufe === 2) break;
+    }
+    if (!F1.sicher) { this._notfall(z, ich, sicht, v); return; }
+    markiere(F1); platz.fill(0, 0, N); gesehen.fill(0, 0, N); const gefahr = F1.startEnde < 32;
+    if (s.traeumt && !gefahr && tick > this.traumBis && zuf() < s.traeumt) { this.traumBis = tick + 20 + zuf.zahl(this.staerke ? 30 : 70); this._setzeWeg(F1.start, tick); return; }
+    if (tick < this.traumBis && !gefahr) return;
+    sichere(); const kannJetzt = darf && vorrat > 0 && tick >= this.bombeAb && !bombeBei(z, hier % W, (hier / W) | 0) && z.feld[hier] === FELD.LEER;
+    this.druck = 0; for (const q of z.wesen) if (q.art === 'viech' && q.tat !== TAT.STIRBT) { const a = ichweit[q.verhalten === 'flieger' ? 1 : 0][klemme(Math.round(q.y), 0, H - 1) * W + klemme(Math.round(q.x), 0, W - 1)]; if (a >= 0 && a < 12) this.druck += (1 - a / 12) * (q.verhalten === 'jaeger' ? 1 : q.verhalten === 'flieger' ? 0.6 : 0.25); }
+    if (this.probe && tick > this.probe.bis) { if (this.probe.block && weiche(z) >= this.probe.weich) this.schlecht[this.probe.i] = tick + sek(12); this.probe = null; }   // hat nichts gebracht: woanders versuchen
+    this._auftrag(z, ich); let ziel = this._reiseziel(z, hier, waffe, darf, vorrat, gefahr);
+    for (let k = 0; k < 5 && ziel.art === 'bombe' && !(this.schlecht[ziel.i] < 0 && -this.schlecht[ziel.i] > tick); k++) {
+      const geht = this._entkommt(z, ich, sicht, v, ziel.i, waffe, ziel.w); hole(); zurueck(); if (geht) { this.schlecht[ziel.i] = -(tick + 20); break; }
+      this.schlecht[ziel.i] = tick + 30 + zuf.zahl(30); ziel = this._reiseziel(z, hier, waffe, darf, vorrat, gefahr);
+    }
+    const weg = this._merkeWeg(ziel.s, tick);
+    if (kannJetzt && ziel.art === 'bombe' && ziel.i === hier && Math.abs(ich.x - Math.round(ich.x)) + Math.abs(ich.y - Math.round(ich.y)) < 0.3) {
+      if (this._entkommt(z, ich, sicht, v, hier, waffe, ziel.w)) { this.drueckB = true; this.weg = []; this.k = 0; this.ziel = -1; this.zielArt = ''; this.letzteBombe = tick; this.probe = { i: hier, bis: tick + this.zuender + 50, weich: weiche(z), block: ziel.block }; this.bombeAb = tick + s.ruhe[0] + zuf.zahl(s.ruhe[1] - s.ruhe[0]); this.naechster = tick + 1 + (s.verzug >> 1); return; }
+      this.schlecht[hier] = tick + 30;
+    }
+    this.weg = weg.weg; this.wegAb = weg.ab; this.k = 0; this.ziel = ziel.i; this.zielArt = ziel.art;
+  }
+  /* Was ist gerade zu holen? Feld → Wert, dazu die Spur zu allem, was noch zugebaut ist */
+  _auftrag(z, ich) {
+    const R0 = z.reise, tick = z.tick, dinge = this._dinge ||= new Float32Array(MAXF), ziele = []; dinge.fill(0, 0, N); this.halt = -1;
+    const abstand = (p, x, y) => Math.abs(p.x - x) + Math.abs(p.y - y);
+    for (const d of z.dinge) {
+      if (d.art === DING.pech) continue; const x = d.i % W, y = (d.i / W) | 0;
+      const habe = ich[HABE[d.art]] | 0, voll = VOLL[HABE[d.art]] ?? 1; let w = d.art === DING.brief ? 70 : d.art === DING.porto ? 60 : habe >= voll ? 1 : WERT[d.art] * (0.9 + 0.4 * this.gier) * (voll > 1 ? 1.15 - 0.08 * habe : 1);
+      const seit = this.liegtSeit.get(d.i) ?? tick; this.liegtSeit.set(d.i, seit); const ab = abstand(ich, x, y);
+      if (tick - seit < sek(7) && this.freunde.some(p => p.ki < 0 && abstand(p, x, y) < Math.min(9, ab + 1.5))) { dinge[d.i] = -12; continue; }   // der Mensch darf zuerst
+      for (const p of this.freunde) if (p.ki >= 0) { const a = abstand(p, x, y); if (a < ab - 0.5 || (Math.abs(a - ab) <= 0.5 && p.id < this.id)) w *= 0.35; }
+      if (d.art === DING.brief || d.art === DING.porto) ziele.push(d.i); dinge[d.i] = Math.max(dinge[d.i], w);
+    }
+    for (const i of this.liegtSeit.keys()) if (!z.dinge.some(d => d.i === i)) this.liegtSeit.delete(i);
+    for (const q of z.wesen) if (q.art === 'marke') { const i = Math.round(q.y) * W + Math.round(q.x); ziele.push(i); dinge[i] = 95; }
+    if (R0.offen && R0.ausgang >= 0) { ziele.push(R0.ausgang); this.halt = R0.ausgang; }
+    if (R0.ziel === 'putz' && !ziele.length) for (const q of z.wesen) if (q.art === 'viech' && q.tat !== TAT.STIRBT) ziele.push(klemme(Math.round(q.y), 0, H - 1) * W + klemme(Math.round(q.x), 0, W - 1));
+    this.hatSpur = ziele.length > 0; spure(z, ziele);
+  }
+  _reiseziel(z, hier, waffe, darf, vorrat, gefahr) {
+    const s = this.s, zuf = this.zufall, tick = z.tick, dinge = this._dinge, boss = z.wesen.find(q => q.art === 'boss' && q.tat !== TAT.STIRBT);
+    let frei = 0; if (vorrat <= 0) { frei = NIE; for (const b of z.bomben) if (b.besitzer === this.id && b.rest < frei) frei = b.fern ? 60 : b.rest; } frei = Math.max(frei, this.bombeAb - tick);
+    const rang = z.rest < sek(18) ? spirale(z.w, z.h).rang : null, { liste, an, gut } = F1; let bestU = -1e9, best = F1.start, bestArt = 'warten', bestW = 0;
+    for (let q = 0; q < F1.n; q++) {
+      const k = liste[q]; if (!gut[k] || (k !== F1.start && k >> 5 === F1.feld && !gefahr)) continue;
+      const i = knotenFeld(F1, k), t = an[k], immer = ende(F1, k) === 32, x = i % W, y = (i / W) | 0; if (i === this.meide && tick < this.meideBis) continue;
+      let w = gefahr ? 14 : 2, art = 'weg', spaeter = t; const D = dinge[i]; if (D && !(tod[i] & spanne(0, t))) { w += D; art = 'ding'; }
+      if (this.halt === i && immer) { w += 120; art = 'halt'; }
+      if (darf && this.schlecht[i] <= tick && this.halt !== i) { const b = this._reisewert(z, i, waffe, dinge, boss, t); if (b > 0) { const T = Math.max(t, frei, this.bossAb), wb = b * (gefahr ? 0.25 : 1); if (wb / (T + 45) > w / (t + 45)) { w = wb; art = this.bossAb > t + 15 && immer ? 'lauer' : 'bombe'; spaeter = T; } } }
+      if (this.hatSpur && spur[i] < NIE) w += 8 / (1 + spur[i] * 0.25);
+      if (boss && !gefahr) w += 7 * Math.max(0, 1 - Math.abs(kante(boss, i) - 2) / 6);   // in Reichweite bleiben, damit es schnell geht, wenn er sich eine Blöße gibt
+      if (!immer) { if (art === 'weg' || art === 'halt' || (gefahr && art === 'bombe')) continue; w *= art === 'bombe' ? 0.9 : 0.55; }
+      let raum = 0; for (let r = 1; r <= 4; r++) { const X = x + RX[r], Y = y + RY[r]; if (X >= 0 && Y >= 0 && X < W && Y < H && !(zu[Y * W + X] & 1)) raum++; }
+      w *= (0.8 + 0.07 * raum + (raum >= 2 ? 0.06 : -0.15)) * (1 - (gefahr ? 0.85 : 0.65) * Math.min(1, sorge[i])); if (gefahr && k !== F1.start && i === F1.feld) w *= 0.4;
+      if (art !== 'bombe' && art !== 'lauer') { if (besuch[i] > 0.01) w -= LEBEN * 0.5 * Math.min(1, besuch[i]) * (1.1 - Math.min(1, spielraum(z, i) / 18)); }
+      if (this.druck && spielraum(z, i) < 12) w -= DRUCK * this.druck * (1 - platz[i] / 12);
+      if (rang) { const u = rang[i] === NIE ? 1 : rang[i] / (N - 15); w = w * (0.25 + u) + 14 * u; }
+      if (i === this.wander) w += 8;
+      if (z.eigenheit && z.boden[i] >= 1 && z.boden[i] <= 4) w *= gefahr ? 0.4 : 0.85;
+      if (i === this.ziel) w *= gefahr ? 1.7 : 1.35; if (s.rausch) w *= 1 + (zuf() - 0.5) * 2 * s.rausch;
+      const u = w / (spaeter + (gefahr ? 14 : 45)) - t * 1e-4; if (u > bestU) { bestU = u; best = k; bestArt = art; bestW = w; }
+    }
+    if (bestArt === 'weg' && !gefahr && (tick > this.wanderBis || hier === this.wander)) {   // gerade nichts zu tun: dorthin, wo es ruhig ist oder weitergeht
+      let wert = -1; for (let q = 0; q < F1.n; q++) { const k = liste[q]; if (!gut[k] || an[k] > 260 || ende(F1, k) !== 32) continue; const i = knotenFeld(F1, k), u = zuf() * (1 - Math.min(1, sorge[i])) + (this.hatSpur && spur[i] < NIE ? 3 / (3 + spur[i]) : 0); if (u > wert) { wert = u; this.wander = i; best = k; } }
+      this.wanderBis = tick + 60 + zuf.zahl(70);
+    } else if (tick > this.wanderBis) this.wander = -1;
+    return { s: best, i: knotenFeld(F1, best), art: bestArt, w: bestW, block: bestArt === 'bombe' && this._bloecke(z, knotenFeld(F1, best), waffe) };
+  }
+  _bloecke(z, i, waffe) { i = treibtNach(z, i, this.zuender); for (let r = 1; r <= 4; r++) for (let k = 1, x = i % W, y = (i / W) | 0; k <= waffe.weite; k++) { x += RX[r]; y += RY[r]; if (x < 0 || y < 0 || x >= W || y >= H || z.feld[y * W + x] === FELD.FEST) break; if (z.feld[y * W + x] === FELD.WEICH) return true; } return false; }
+  /* Was bringt hier eine Bombe: Blöcke, freigesprengter Weg, Viecher, Endgegner */
+  _reisewert(z, i, waffe, dinge, boss, t) {
+    i = treibtNach(z, i, this.zuender); const x0 = i % W, y0 = (i / W) | 0, m = masse[t < 70 ? 0 : 1], ziel = z.reise.ziel; let n = 0, schade = 0, treffer = m[i], weg = 0, nah = boss ? kante(boss, i) : 9;
+    for (let r = 1; r <= 4; r++) for (let k = 1, x = x0, y = y0; k <= waffe.weite; k++) {
+      x += RX[r]; y += RY[r]; if (x < 0 || y < 0 || x >= W || y >= H) break; const j = y * W + x, f = z.feld[j]; if (f === FELD.FEST) break;
+      if (f === FELD.WEICH) { if (auf[j] === NIE) { n++; if (this.hatSpur && spur[j] < NIE) weg = Math.max(weg, spur[i] - spur[j] - 1); } if (waffe.stachel) continue; break; }
+      if (dinge[j] > 4 && dinge[j] < 55) schade += dinge[j] * 0.7; treffer += m[j]; if (boss) nah = Math.min(nah, kante(boss, j));
+    }
+    let w = n ? (n === 1 ? 12 : n === 2 ? 20 : n === 3 ? 26 : 30) * (ziel === 'briefe' || (ziel === 'ausgang' && !z.reise.offen) ? 1.6 : ziel === 'halte' ? 0.7 : 1) + Math.min(36, Math.max(0, weg) * 6) : 0;
+    w += treffer * (ziel === 'putz' ? 60 : 32); this.bossAb = t; if (boss && nah < 3) { const b = this._bosswert(z, i, waffe, boss, t); if (b < w) this.bossAb = t; w += b; }
+    return w > 6 ? w - schade : 0;
+  }
+  /* Liegt der Endgegner in der Flamme, wenn es knallt? Er bleibt, kommt zu mir oder zieht weiter wie bisher. */
+  _bosswert(z, i, waffe, q, t) {
+    const T = (t + this.zuender) / TPS, a = this.akte, zeit = Math.max(0, T - ruht(q) / TPS), dx = i % W - q.x, dy = ((i / W) | 0) - q.y, d = Math.hypot(dx, dy) || 1, n = Math.min(d, zeit * (bossBlatt(z).tempo ?? q.tempo ?? 1.2) * 0.5);
+    const trifft = (x, y) => { const p = { x, y, gross: q.gross }; if (kante(p, i) < 0) return 1; for (let r = 1; r <= 4; r++) for (let k = 1, X = i % W, Y = (i / W) | 0; k <= waffe.weite; k++) { X += RX[r]; Y += RY[r]; if (X < 0 || Y < 0 || X >= W || Y >= H) break; const j = Y * W + X; if (z.feld[j] === FELD.FEST) break; if (kante(p, j) < 0) return 1; if (z.feld[j] === FELD.WEICH && !waffe.stachel) break; } return 0; };
+    const p = 0.45 * trifft(q.x, q.y) + 0.35 * trifft(q.x + dx / d * n, q.y + dy / d * n) + 0.2 * trifft(q.x + a.vx * Math.min(zeit, 1), q.y + a.vy * Math.min(zeit, 1));
+    const lockt = a.koeder?.includes(q.tat) && (kante(q, i) < 2 || Math.abs(dx) < q.gross / 2 || Math.abs(dy) < q.gross / 2) ? 55 : 0;
+    let best = 0; this.bossAb = t; if (!p && !lockt) return 0;                // gleich legen oder schon mal hingehen und auf die Lücke warten?
+    for (let j = t < 30 ? 0 : t < 90 ? 1 : 2; j < 3; j++) { const ab = Math.max(t, j * 60), w = p * 130 * this._offen(z, q, ab, j) + (ab === t ? lockt : 0); if (w / (ab + 90) > best / (this.bossAb + 90) * 1.05) { best = w; this.bossAb = ab; } }
+    return best;
+  }
+  /* Komme ich nach einer Bombe auf Feld i weg, und kommen es auch die anderen? */
+  _entkommt(z, ich, sicht0, v, i, waffe, wert) {
+    const s = this.s, eis = z.eigenheit && z.boden && z.boden[i] === BODEN.EIS, lange = z.tick - this.letzteBombe, plus = [{ i, t: this.zuender, ...waffe }], sicht = { ...sicht0, stufe: sicht0.stufe, plus, sieht: b => sicht0.sieht(b) || (b.zuender - b.rest > 2 && Math.abs(b.x - ich.x) + Math.abs(b.y - ich.y) <= [1, 3, 9][this.staerke]) };
+    belaure(z, this.akte, false, i); baueKarte(z, sicht); flute(F2, z, { x: i % W, y: (i / W) | 0, schutz: 0 }, v, s.verzug + (eis ? 10 : 0), 0); if (F2.sicher < 1) return false;
+    let n = 0, wagnis = 9; for (let q = 0; q < F2.n; q++) { const k = F2.liste[q]; if (ende(F2, k) !== 32) continue; n++; wagnis = Math.min(wagnis, besuch[knotenFeld(F2, k)]); }
+    if (LEBEN * wagnis * 4 / (3 + n) * Math.max(0.2, 1 - lange / sek(18)) > wert) return false;   // lohnt es das Wagnis? Je länger nichts ging, desto mutiger
+    const da = treibtNach(z, i, this.zuender); for (const f of this.freunde) {
+      const j = Math.round(f.y) * W + Math.round(f.x), mensch = f.ki < 0, trifft = this._reicht(z, i, j, waffe.weite, waffe.stachel) || (da !== i && this._reicht(z, da, j, waffe.weite, waffe.stachel)), a = Math.abs(f.x - i % W) + Math.abs(f.y - ((i / W) | 0)); if (!trifft && a > 3) continue;
+      if (mensch && trifft && lange < sek(f.laeuft ? 6 : 20)) return false;   // vor Menschen legt man keine Bombe, außer es geht sonst gar nicht weiter
+      baueKarte(z, { ...sicht, stufe: 2 }); flute(F2, z, f, tempoVon(f, z) * 0.9, mensch ? 34 : 18, 4); if (F2.sicher < (mensch ? 4 : 2) && (!mensch || lange < sek(30))) return false;
+    }
+    return true;
+  }
+  /* Klingelknopf auf der Reise: drücken, wenn etwas in der Flamme steht und keiner von uns */
+  _klingel(z, ich, sicht) {
+    if (!ich.fern) return false; const b = z.bomben.find(q => q.fern && !q.flug && q.art === 0 && q.besitzer === this.id), alt = b ? b.zuender - b.rest : 0; if (!b || alt < 14) return false;
+    const x = Math.round(ich.x), y = Math.round(ich.y); if (ich.schleuder && (bombeBei(z, x, y) || bombeBei(z, x + RX[ich.blick], y + RY[ich.blick]))) return false;
+    baueKarte(z, { ...sicht, stufe: 2, puffer: 2, ohne: b, plus: [{ i: Math.round(b.y) * z.w + Math.round(b.x), t: 1, weite: b.weite, stachel: b.stachel }] }); const jetzt = spanne(0, 40); if (tod[y * W + x] & jetzt) return false;
+    for (const f of this.freunde) if (tod[Math.round(f.y) * W + Math.round(f.x)] & jetzt) return false;
+    const brand = i => (tod[i] & ~LAUER[2][i]) & 1; let trifft = false, bloecke = 0;
+    for (const q of z.wesen) if (q.art === 'viech' && q.tat !== TAT.KOMMT && brand(klemme(Math.round(q.y), 0, H - 1) * W + klemme(Math.round(q.x), 0, W - 1))) trifft = true; else if (q.art === 'boss' && verwundbar(this.akte, q.tat)) for (let i = 0; i < N; i++) if (kante(q, i) < 0 && brand(i)) trifft = true;
+    for (let i = 0; i < N; i++) if (z.feld[i] === FELD.WEICH && auf[i] <= R.flamme + 8) bloecke++;
+    if (trifft || (bloecke && alt > 60) || alt > 200) { this.drueckA = true; return true; } return false;
+  }
+  /* Als Geist vom Rand aus helfen: dorthin laufen, wo ein Wurf ein Viech trifft und keinen von uns */
+  _helfe(z, ich) {
+    const { w, h } = z, tick = z.tick, aufWaag = ich.y < -0.5 || ich.y > h - 0.5, rein = aufWaag ? (ich.y < 0 ? 3 : 1) : ich.x < 0 ? 2 : 4; W = w; H = h; N = w * h;
+    if (tick < this.geistBis) return { r: this.geistR, b: false, a: false }; this.geistBis = tick + 8;
+    const wurf = p => {                                                    // Feld, auf dem das Bömbchen liegen bleibt, und was es dort wert ist
+      let X = aufWaag ? p : (ich.x < 0 ? -1 : w) + RX[rein] * R.wurfWeite, Y = aufWaag ? (ich.y < 0 ? -1 : h) + RY[rein] * R.wurfWeite : p, n = 0; while (n++ < 17 && !passt(z, X, Y, false)) { X += RX[rein]; Y += RY[rein]; if (X < 0 || Y < 0 || X >= w || Y >= h) return 0; }
+      for (const f of z.spieler) if (f.lebt && Math.abs(f.x - X) + Math.abs(f.y - Y) < 2.6) return -1; let v = 0;
+      for (const q of z.wesen) { if (q.harmlos || q.tat === TAT.STIRBT) continue; if (q.art === 'viech') { const a = Math.abs(q.x - X) + Math.abs(q.y - Y); v += a < 1.3 ? 1 : a < 2.6 ? 0.5 : 0; } else if (q.art === 'boss') { const a = kante(q, Y * w + X); v += a < 1 ? 1.5 : a < 2 ? 0.5 : 0; } } return v;
+    };
+    const da = aufWaag ? ich.x : ich.y, lang = aufWaag ? w : h; let best = -1, wert = 0.02; for (let p = 0; p < lang; p++) { const u = wurf(p) - Math.abs(p - da) * 0.03; if (u > wert) { wert = u; best = p; } }
+    if (best < 0) { const ex = ich.x < 0.4 || ich.x > w - 1.4, ey = ich.y < 0.4 || ich.y > h - 1.4; if ((ex && ey) || !this.geistR) this.geistR = 1 + this.zufall.zahl(4); return { r: this.geistR, b: false, a: false }; }
+    if (Math.abs(best - da) < 0.45) { this.geistR = 0; if (ich.geisterPause <= 0 && wurf(klemme(Math.round(da), 0, lang - 1)) > 0.3) return { r: 0, b: true, a: false }; } else this.geistR = aufWaag ? (best > da ? 2 : 4) : best > da ? 3 : 1;
+    return { r: this.geistR, b: false, a: false };
   }
 
   /* ---------- Laufen ---------- */

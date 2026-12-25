@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { Sim } from '../docs/js/sim.js';
 import { Ki } from '../docs/js/ki.js';
 import { WELTIDS } from '../docs/js/welten.js';
-import { ARENEN, DING, FELD, sek } from '../docs/js/konfig.js';
+import { ARENEN, CFG, DING, FELD, arenaFuer, sek } from '../docs/js/konfig.js';
+import { ETAPPEN } from '../docs/js/reise/etappen.js';
 
 const figur = (id, ki, team = -1) => ({ id, name: 'F' + id, farbe: id, hut: 0, team, ki });
 /* Leere Arena, nur die festen Blöcke der Karte bleiben stehen. orte: Startfelder, ki -1 = steht still */
@@ -117,4 +118,40 @@ test('Zeitbudget: acht Bots bleiben je Schritt weit unter einer halben Milliseku
     const t = performance.now(); for (const k of kis) if (z.spieler[k.id].lebt) e[k.id] = k.denke(z); if (z.tick > 120) { ms += performance.now() - t; n++; }
   });
   assert.ok(ms / n < 0.35, `${(ms / n).toFixed(3)} ms je Schritt`);
+});
+
+/* ---------- Reise ---------- */
+function etappe(E, staerken, saat, stufe = 1) {
+  const n = staerken.length, { w, h } = arenaFuer(n <= 2 ? 4 : 8);
+  return new Sim({ welt: E.welt, w, h, saat, regel: E.regel, etappe: E, spieler: staerken.map((s, i) => figur(i, s, 0)), cfg: { ...CFG, modus: 'reise', zeit: E.zeit || 6000, eigenheiten: E.eigenheit, geister: true, staerke: stufe } });
+}
+const leer = (ziel, mehr = {}) => ({ ...ETAPPEN[0], ziel, soll: 99, viecher: [0, 0, 0], nachschub: null, eigenheit: false, regel: null, ...mehr });
+const raeume = sim => { const z = sim.zustand; for (let i = 0; i < z.feld.length; i++) if (z.feld[i] === FELD.WEICH) z.feld[i] = FELD.LEER; sim.versteckt.fill(-1); return z; };
+
+test('Reise allein: Computer schafft die Etappen der ersten beiden Welten', () => {
+  let ja = 0, n = 0; for (const nr of [0, 1, 2, 3, 4, 5, 6, 7]) for (const g of [1, 2]) { n++; if (spiele(etappe(ETAPPEN[nr], [2], 900 * g + nr), g, sek(300)).geschafft) ja++; }
+  assert.ok(ja >= n - 2, `nur ${ja} von ${n} geschafft`);
+});
+
+test('Reise zu viert: jede Welt nimmt ein Ende, meistens ein gutes', () => {
+  let ja = 0, offen = []; for (const nr of [2, 5, 8, 12, 17, 21, 24, 28]) { const sim = spiele(etappe(ETAPPEN[nr], [2, 2, 2, 2], 40 + nr), nr, sek(300)); if (sim.geschafft) ja++; if (!sim.vorbei) offen.push(nr); }
+  assert.deepEqual(offen, [], 'hängen geblieben'); assert.ok(ja >= 6, `nur ${ja} von 8 geschafft`);
+});
+
+test('Reise: Viechern und angekündigten Zonen ausweichen, auch ohne Bombe', () => {
+  let tot = 0; for (let g = 0; g < 8; g++) { const sim = etappe(leer('halte'), [2], 60 + g), z = raeume(sim); z.spieler[0].bomben = 0; for (let k = 0; k < 3; k++) sim.reise.viechIrgendwo(0, 72, false).verhalten = k ? 'bummler' : 'renner'; spiele(sim, g, sek(25), () => tot++); }
+  assert.ok(tot <= 1, `${tot} Tode durch Viecher`); tot = 0;
+  for (let g = 0; g < 8; g++) { const sim = etappe(leer('halte'), [2], 80 + g), z = raeume(sim), p = z.spieler[0]; spiele(sim, g, sek(3)); p.schutz = 0; const x = Math.round(p.x), y = Math.round(p.y); sim.reise.zone(sim.reise.umkreis(x, y, 1), { warn: sek(1), heiss: sek(1) }); spiele(sim, g, sek(3), () => tot++); }
+  assert.equal(tot, 0, 'bleibt in der Zone stehen');
+});
+
+test('Reise: Endgegner nur mit Abstand, Bomben gehören in seine Nähe', () => {
+  const sim = etappe(ETAPPEN[7], [2], 12); let treffer = 0; const z = sim.zustand, ki = new Ki(0, 2, 3); for (let t = 0; t < sek(240) && !sim.vorbei; t++) { sim.schritt({ 0: ki.denke(z) }); for (const v of sim.nimmEreignisse()) if (v[0] === 'bosstreffer') treffer++; }
+  assert.ok(treffer >= 3, `nur ${treffer} Treffer`);
+});
+
+test('Reise: Kameraden holen, Menschen Briefe lassen und nicht wegsprengen', () => {
+  const sim = etappe(leer('halte'), [2, -1], 5), z = raeume(sim), p = z.spieler; p[1].schutz = 0; sim.toete(p[1], -2); sim.nimmEreignisse(); spiele(sim, 1, sek(15), () => assert.fail('neuer Tod')); assert.ok(p[1].lebt, 'Briefmarke liegt noch da');
+  const s2 = etappe(leer('briefe', { soll: 1 }), [2, -1], 5), y = raeume(s2), [k, m] = y.spieler; Object.assign(k, { x: 0, y: 0 }); Object.assign(m, { x: 6, y: 0 }); s2.legeDing(7, DING.brief); spiele(s2, 1, sek(4)); assert.equal(y.reise.da, 0, 'Brief vor der Nase des Menschen weggenommen');
+  let boom = 0; for (let g = 0; g < 6; g++) spiele(etappe(ETAPPEN[1], [2, -1], 70 + g), g, sek(40), (o, t) => { if (o === 1 && t === 0) boom++; }); assert.ok(boom <= 1, `${boom} mal den Menschen gesprengt`);
 });
