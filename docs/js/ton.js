@@ -84,6 +84,40 @@ const KLAENGE = {
   [[0, 300, 350, .14, 760, 1300], [.18, 360, 270, .18, 480, 1800]],                                                                 // Danke!
 ].forEach((s, i) => { const l = s.filter(x => x[3]); KLAENGE['spruch' + i] = [Math.max(...l.map(x => x[0] + x[3])) + .12, [.43, .61, .36, .88, 1.03, .60, .91, .91][i], (k, t) => { quassel(k, t, l, .9); if (i === 2) { schwing(k, t, 'sine', [140, .06, 60], [.002, .8, .02, .2]); rausch(k, t + .2, 'highpass', 4500, .7, [.02, .2, .04, .1]); } if (i === 1 || i === 5) rausch(k, t + .26, 'highpass', 4200, .7, [.02, .22, .05, .06]); }]; });
 
+/* ───────── Reise: Viecher, Endgegner, Post. Gebacken wird erst, wenn jemand auf Reisen geht. ─────────
+   Zum Unterscheiden: Ankündigungen steigen und enden offen, Einschläge fallen und haben Bauch. Ein Treffer hat Bauch und geht nach oben,
+   ein Abpraller ist blechern, dünn und geht nach unten. 'luecke' klingt bei allen Endgegnern gleich: jetzt tut es ihm weh. */
+const glocke = (k, t, f, v, h) => { schwing(k, t, 'triangle', f, [.003, v, .02, h]); schwing(k, t, 'sine', f * 2, [.002, v * .35, 0, h * .7]); schwing(k, t, 'sine', f * 3.01, [.001, v * .12, 0, h * .35]); };
+const stempel = (k, t, v = 1) => { rausch(k, t, 'lowpass', [2600, .04, 480], 1, [.001, .8 * v, .005, .07]); schwing(k, t, 'sine', [190, .05, 72], [.001, v, .02, .17]); schwing(k, t, 'triangle', 390, [.001, .22 * v, 0, .05]); };
+const REISEKLANG = {
+  viechneu: [.36, .376, (k, t) => { for (let i = 0; i < 4; i++) rausch(k, t + i * .032 + k.r() * .01, 'bandpass', 2400 + k.r() * 1500, 2, [.001, .5, 0, .022]); plopp(k, t + .14, 250, .6); schwing(k, t + .19, 'triangle', [820, .06, 1320, .05, 1080], [.006, .3, .03, .05]); }],
+  viechtreffer: [.26, .391, (k, t) => { rausch(k, t, 'bandpass', 1700, 1, [.001, .7, .002, .04]); schwing(k, t, 'sine', [220, .04, 120], [.001, .5, 0, .07]); schwing(k, t + .02, 'triangle', [740, .05, 1280, .1, 610], [.004, .5, .07, .07], { zitter: [31, 90] }); }],
+  viechtot: [.6, .501, (k, t) => { rausch(k, t, 'bandpass', [2100, .12, 500], .9, [.001, .8, .008, .12]); schwing(k, t, 'sine', [250, .05, 82], [.001, .8, .01, .12]); schwing(k, t + .05, 'triangle', [1380, .24, 300], [.004, .45, .14, .09], { zitter: [17, 90] }); plopp(k, t + .33, 270, .7); rausch(k, t + .36, 'highpass', 4600, .7, [.004, .2, .02, .14]); }],
+  bossda: [1.75, .481, (k, t) => { quassel(k, t, [[0, 82, 100, .22, 520, 950], [.3, 100, 88, .2, 420, 1050], [.6, 90, 56, .8, [780, .7, 360], [1350, .7, 800]]], 2.2); schwing(k, t + .55, 'sine', [70, .8, 38], [.12, .45, .5, .35]); rausch(k, t + .58, 'lowpass', [600, .3, 1500, .6, 300], 1.2, [.1, .4, .4, .5], { ruettel: [[23, .9, 11], .9] }); }],
+  holtaus: [.86, .766, (k, t) => { quassel(k, t, [[0, 104, 124, .12, 430, 900], [.17, 112, 236, .46, [430, .4, 1000], [900, .4, 1950]]], 1.1); schwing(k, t + .1, 'sawtooth', [66, .6, 290], [.35, .45, .22, .07], { filter: ['lowpass', [220, .6, 1700], 4] }); for (let i = 0; i < 9; i++) rausch(k, t + .7 * (i / 9) ** .6, 'bandpass', 1400 + i * 190, 2.5, [.001, .22 + i * .03, 0, .022]); }],
+  angriff: [.56, .497, (k, t) => { rausch(k, t, 'bandpass', [600, .14, 3100, .24, 620], 1.3, [.06, .9, .07, .3]); schwing(k, t + .03, 'sawtooth', [330, .32, 96], [.02, .5, .14, .2], { filter: ['lowpass', [1900, .3, 500], 2] }); quassel(k, t + .02, [[0, 270, 128, .3, [980, .25, 420], [1700, .25, 1000]]], .6); }],
+  aufprall: [.75, .370, (k, t) => { schwing(k, t, 'sine', [140, .09, 40], [.001, 1, .04, .36]); schwing(k, t, 'triangle', [250, .06, 90], [.001, .4, .01, .12]); rausch(k, t, 'lowpass', [2200, .25, 170], .8, [.001, .8, .02, .32]); for (let i = 0; i < 6; i++) rausch(k, t + .14 + k.r() * .4, 'bandpass', 900 + k.r() * 1500, 2.5, [.001, .28, 0, .03]); }],
+  luecke: [1.15, .478, (k, t) => { plopp(k, t, 300, .5); schwing(k, t + .06, 'triangle', [520, .24, 660, .24, 500, .24, 620, .22, 440], [.04, .4, .7, .22], { zitter: [6, 45] }); for (let i = 0; i < 6; i++) schwing(k, t + .12 + i * .15, 'sine', [1560 + 230 * (i % 2), .035, 2150 + 230 * (i % 2)], [.004, .24, .01, .045]); }],
+  bosstreffer: [.8, .442, (k, t) => { schwing(k, t, 'sine', [205, .07, 56], [.001, .72, .03, .2]); rausch(k, t, 'bandpass', 1350, .7, [.001, 1.3, .015, .11]); quassel(k, t + .03, [[0, 225, 112, .26, [800, .2, 380], [1500, .2, 1050]]], 1.5); glocke(k, t + .17, 523, .6, .2); glocke(k, t + .26, 784, .75, .36); }],
+  abgeprallt: [.52, .717, (k, t) => { metall(k, t, 1180, [1, 2.76, 4.4], .22, .26); schwing(k, t, 'triangle', [640, .03, 520, .3, 470], [.002, .5, .12, .2], { zitter: [29, 230] }); quassel(k, t + .23, [[0, 350, 262, .22, [700, .16, 480], 1500]], 1.9); }],
+  bosstot: [2.5, .316, (k, t) => { schwing(k, t, 'triangle', [900, 1.35, 92], [.02, .55, 1.1, .2], { zitter: [9, 130] }); rausch(k, t + .02, 'bandpass', [2700, 1.3, 520], 1.4, [.03, .5, 1.05, .2], { ruettel: [[27, 1.3, 9], .9] }); for (let i = 0; i < 5; i++) plopp(k, t + .16 + i * .23, 420 - i * 52, .35); schwing(k, t + 1.48, 'sine', [165, .1, 36], [.001, .95, .06, .55]); rausch(k, t + 1.48, 'lowpass', [3600, .4, 200], .7, [.001, 1.3, .03, .5]); [[1.72, 610], [1.9, 560], [2.03, 640], [2.12, 590]].forEach(([z, f], i) => metall(k, t + z, f, [1, 2.4, 4.1], .12, .34 - i * .06)); plopp(k, t + 2.28, 230, .5); }],
+  zone: [.5, .404, (k, t) => { schwing(k, t, 'sine', [165, .06, 52], [.001, .9, .015, .17]); rausch(k, t, 'bandpass', [2700, .22, 620], .8, [.002, 1.15, .02, .22]); rausch(k, t + .03, 'highpass', 4300, .7, [.01, .2, .04, .24], { ruettel: [38, .8] }); }],
+  zonetick: [.07, .435, (k, t) => { schwing(k, t, 'sine', [430, .015, 300], [.001, .6, 0, .045]); rausch(k, t, 'bandpass', 1150, 1.6, [.001, .4, 0, .015]); }],
+  geschossweg: [.2, .568, (k, t) => { rausch(k, t, 'bandpass', [2500, .08, 800], 1.1, [.001, .7, .004, .07]); schwing(k, t, 'sine', [520, .06, 190], [.001, .4, 0, .07]); }],
+  brief: [.62, .492, (k, t) => { rausch(k, t, 'bandpass', [2400, .08, 5400], 1, [.01, .4, .02, .08]); glocke(k, t + .05, 880, .6, .42); }],
+  offen: [1.05, .534, (k, t) => { schwing(k, t, 'sawtooth', [88, .2, 176], [.02, .5, .14, .06], { zitter: [21, 260], filter: ['bandpass', [700, .2, 1900], 4] }); rausch(k, t + .25, 'lowpass', 1600, 1, [.001, .8, .002, .06]); metall(k, t + .25, 610, [1, 2.4, 3.9], .14, .5); glocke(k, t + .37, 587, .55, .2); glocke(k, t + .52, 880, .65, .4); }],
+  marke: [.48, .766, (k, t) => { rausch(k, t, 'bandpass', [3300, .27, 1300], 1.2, [.02, .5, .18, .08], { ruettel: [25, 1] }); rausch(k, t + .3, 'lowpass', 1300, 1, [.001, .6, 0, .05]); schwing(k, t + .3, 'sine', [250, .03, 150], [.001, .6, 0, .08]); }],
+  zurueck: [.78, .547, (k, t) => { schwing(k, t, 'triangle', [230, .24, 920], [.02, .55, .16, .08], { zitter: [13, 60] }); rausch(k, t, 'bandpass', [700, .24, 3400], 1.5, [.04, .3, .14, .08]); plopp(k, t + .25, 320, .6); glocke(k, t + .33, 659, .4, .14); glocke(k, t + .42, 988, .45, .28); }],
+  porto: [.8, .500, (k, t) => { stempel(k, t); [[.17, 415], [.31, 349], [.45, 294]].forEach(([z, f], i) => schwing(k, t + z, 'sawtooth', [f, .1, f * .97], [.012, .5, i === 2 ? .12 : .06, .08], { filter: ['lowpass', [600, .05, 1700, .1, 700], 3] })); }],
+  porto_rest: [.36, .294, (k, t) => { metall(k, t, 1480, [1, 1.51, 2.62], .3, .5); }],
+  porto_leer: [.8, .717, (k, t) => { stempel(k, t, .6); schwing(k, t + .08, 'sawtooth', [139, .45, 88], [.03, .7, .36, .14], { zitter: [14, 90], filter: ['lowpass', [900, .4, 320], 3] }); }],
+  ding_porto: [.62, .415, (k, t) => { plopp(k, t, 390, .5); [1180, 1480, 1770].forEach((f, i) => metall(k, t + .06 + i * .08, f, [1, 1.51, 2.62], i === 2 ? .34 : .1, .45)); }],
+  schluck: [.62, .271, (k, t) => { schwing(k, t, 'sine', [560, .16, 130], [.012, .9, .1, .07]); blasen(k, t + .16, 4, 180, 420, .16, .6); quassel(k, t + .34, [[0, 150, 104, .2, [700, .15, 330], 1000]], .7); }],
+  kuckuck: [.7, .419, (k, t) => { rausch(k, t, 'lowpass', 1500, 1, [.001, .5, 0, .04]); for (const [z, f] of [[.04, 784], [.33, 622]]) { schwing(k, t + z, 'triangle', [f * .96, .02, f], [.014, .6, .13, .14]); rausch(k, t + z, 'bandpass', f * 2, 3, [.01, .2, .08, .08]); } }],
+  etappe_ja: [1.95, .395, (k, t) => { [[0, 587, .05], [.12, 740, .05], [.24, 494, .06], [.44, 880, .5]].forEach(([z, f, d], i) => { troete(k, t + z, i === 3 ? [f * .94, .06, f] : f, d, .5, i === 3 ? { zitter: [6, 26] } : {}); troete(k, t + z, f * .749, d, .28); }); schwing(k, t + .44, 'sine', [180, .08, 58], [.002, .4, .02, .28]); stempel(k, t + 1.16, 1.15); rausch(k, t + 1.2, 'highpass', 4800, .6, [.01, .22, .05, .5]); glocke(k, t + 1.34, 1175, .32, .4); }],
+  etappe_nein: [1.8, .432, (k, t) => { [[0, 294, .06], [.15, 294, .05], [.29, 262, .16]].forEach(([z, f, d]) => troete(k, t + z, f, d, .5)); troete(k, t + .56, [220, .16, 208, .44, 131], .5, .6, { zitter: [5, 40] }); rausch(k, t + 1.1, 'bandpass', [3000, .3, 1300], 1.2, [.03, .4, .2, .1], { ruettel: [22, 1] }); stempel(k, t + 1.44, .8); }],
+};
+
 /* ───────── Weltklänge: Explosion (drei Spielarten), Bombe ablegen, weicher Block weg ─────────
    raum: [Nachhall in s, Helligkeit 0..1, Anteil]; tief: [Start, Ende, Dauer] des Bauchtritts; koerper: Filterfahrt des Rauschens */
 const wumm = (k, t, [a, b, d], [f0, f1, rd, v], druck = 1) => {
@@ -127,7 +161,7 @@ const WELTKLANG = {
 };
 const MUSIKPEGEL = .5;                                       // Musik liegt gut 10 dB unter dem Geschehen
 const klang = name => {
-  const w = /^(bumm|bombe|weg):(\w+)(?::(\d))?$/.exec(name); if (!w) return KLAENGE[name];
+  const w = /^(bumm|bombe|weg):(\w+)(?::(\d))?$/.exec(name); if (!w) return KLAENGE[name] || REISEKLANG[name];
   const e = WELTKLANG[w[2]]; return w[1] === 'bumm' ? [e.dauer, e.pegel, (k, t) => e.bumm(k, t, +w[3])] : e[w[1]];
 };
 const weltnamen = w => [0, 1, 2].map(n => `bumm:${w}:${n}`).concat(`bombe:${w}`, `weg:${w}`);
@@ -152,7 +186,7 @@ export class Klangwerk {
     this.mu.connect(this.tuer); this.tuer.connect(this.duck); this.duck.connect(this.muLaut);
     const summe = g(1), be = ctx.createDynamicsCompressor(); be.threshold.value = -5; be.knee.value = 4; be.ratio.value = 14; be.attack.value = .002; be.release.value = .1;
     const halb = g(.5 * .82), form = ctx.createWaveShaper(); form.curve = klirrfrei; this.fxLaut.connect(summe); this.muLaut.connect(summe); summe.connect(be); be.connect(halb); halb.connect(form); form.connect(ctx.destination);
-    this.proben = new Map(); this.stimmen = []; this.zuletzt = new Map(); this.bumms = []; this.kapellen = [];
+    this.proben = new Map(); this.stimmen = []; this.zuletzt = new Map(); this.serien = new Map(); this.bumms = []; this.kapellen = [];
   }
 
   /* Backt Klänge im Hintergrund zu fertigen Puffern, nacheinander in kleinen Schüben: in einem großen Kontext rechnen alle Knoten die ganze Länge mit. */
@@ -181,7 +215,9 @@ export class Klangwerk {
   }
   vergiss(davor) { for (const n of this.proben.keys()) if (n.startsWith(davor)) this.proben.delete(n); }
 
-  /* Spielt einen Klang. o: { v, pan, nach (pan am Ende), rate, rang, abstand (s, sonst zusammengefasst), schluessel, warte } */
+  /* Wievielter dieser Art seit 'fenster' Sekunden, ab 0 */
+  serie(s, fenster) { const t = this.ctx.currentTime, l = (this.serien.get(s) || []).filter(x => t - x < fenster); this.serien.set(s, l); return l.push(t) - 1; }
+  /* Spielt einen Klang. o: { v, pan, nach (pan am Ende), rate, rein (Tonhöhe genau halten), rang, abstand (s, sonst zusammengefasst), schluessel, warte } */
   spiele(name, o = {}) {
     const c = this.ctx, jetzt = c.currentTime, e = klang(name); if (!e) return;
     const s = o.schluessel || name; if (jetzt - (this.zuletzt.get(s) ?? -9) < (o.abstand ?? .05)) return;
@@ -190,7 +226,7 @@ export class Klangwerk {
     this.zuletzt.set(s, jetzt);
     const t = jetzt + (o.warte || 0), g = c.createGain(), kn = [g]; g.gain.value = (o.v ?? 1) * e[1]; let l = g;
     if (c.createStereoPanner) { l = c.createStereoPanner(); l.pan.setValueAtTime(o.pan || 0, t); if (o.nach != null) l.pan.linearRampToValueAtTime(o.nach, t + e[0] * .8); g.connect(l); kn.push(l); } l.connect(this.fx);
-    const b = this.proben.get(name), rate = (o.rate || 1) * (1 + (Math.random() - .5) * .07), x = { rang, g, ende: t + e[0] / rate }; this.stimmen.push(x);
+    const b = this.proben.get(name), rate = (o.rate || 1) * (o.rein ? 1 : 1 + (Math.random() - .5) * .07), x = { rang, g, ende: t + e[0] / rate }; this.stimmen.push(x);
     if (b) { const q = c.createBufferSource(); q.buffer = b; q.playbackRate.value = rate; q.connect(g); q.start(t); q.onended = () => { q.disconnect(); kn.forEach(n => n.disconnect()); }; return; }
     e[2]({ ctx: c, aus: g, r: Math.random }, t + .005); const w = c.createOscillator(); w.start(t); w.stop(t + e[0] + .2); w.onended = () => { w.disconnect(); kn.forEach(n => n.disconnect()); };
   }
@@ -208,7 +244,7 @@ export class Klangwerk {
   stueck(id) { return this.kapellen.find(k => !k.aus && k.id === id); }
   musik(id, eil, blende = 1) {
     const t = this.ctx.currentTime, alt = this.kapellen.find(k => !k.aus); if (alt && alt.id === id) return; if (alt) alt.ende(t, blende);
-    if (!id || !LIEDER[id]) return; const k = new Kapelle(this.ctx, this.mu, id, n => this.proben.get(n) || null); k.eil = k.eilZiel = !!eil; k.stumm = !!this.stummeMusik; this.kapellen.push(k); k.start(t + (alt ? blende * .45 : .06), alt ? .5 : .15);
+    if (!id || !LIEDER[id]) return; const k = new Kapelle(this.ctx, this.mu, id, n => this.proben.get(n) || null); k.eil = k.eilZiel = !!eil; k.stumm = !!this.stummeMusik; this.kapellen.push(k); if (LIEDER[id].einstieg) { this.einstieg = ((this.einstieg ?? -1) + 1) % k.L.teile.length; k.s = k.L.teile[this.einstieg].ab * k.L.S; } k.start(t + (alt ? blende * .45 : .06), alt ? .5 : .15);
   }
   plane(vorlauf = .25) { const bis = this.ctx.currentTime + vorlauf; for (const k of this.kapellen) k.plane(bis); if (this.kapellen.some(k => k.aus)) this.kapellen = this.kapellen.filter(k => !k.fort()); }
 }
@@ -227,14 +263,16 @@ function laut(sofort) {
 }
 function backeStueck(id) { const w = Z.werk, l = id && baueLied(id); if (w && l) w.backe(l.schlaege.map(s => 's:' + s), false).catch(() => {}); }
 function backeWelt(id) { const w = Z.werk; if (!w || !WELTKLANG[id] || w.welt === id) return; if (w.welt) for (const n of weltnamen(w.welt)) w.vergiss(n); w.welt = id; w.backe(weltnamen(id), true).catch(() => {}); }
+const REISESTUECK = new Set(['reise', 'boss', 'finale']);
+function backeReise() { const w = Z.werk; if (!w || w.reise) return; w.reise = true; w.backe(Object.keys(REISEKLANG), false).catch(() => {}); }
 function aufbau() {
   const A = window.AudioContext || window.webkitAudioContext; if (!A) return false;
   let ctx; try { ctx = new A({ latencyHint: 'interactive' }); } catch { try { ctx = new A(); } catch { return false; } }
   const alt = Z.werk; Z.werk = new Klangwerk(ctx); Z.zeit = -1; Z.haengt = 0; laut(true);
-  if (alt) { Z.werk.proben = alt.proben; Z.werk.welt = alt.welt; try { alt.ctx.close(); } catch {} }
+  if (alt) { Z.werk.proben = alt.proben; Z.werk.welt = alt.welt; Z.werk.reise = alt.reise; Z.werk.einstieg = alt.einstieg; try { alt.ctx.close(); } catch {} }
   else { const haeufig = ['klick', 'zaehl', 'los', 'ding', 'ding_fremd', 'tick', 'tritt', 'tod', 'tod_fremd', 'bereit'], w = Z.werk;
     w.backe(haeufig, false).then(() => { backeWelt(Z.wunsch && WELTKLANG[Z.wunsch] ? Z.wunsch : 'teich'); return w.backe(Object.keys(KLAENGE), false); }).catch(() => {}); }
-  backeStueck(Z.wunsch); if (Z.wunsch) Z.werk.musik(Z.wunsch, Z.eil);
+  backeStueck(Z.wunsch); if (REISESTUECK.has(Z.wunsch)) backeReise(); if (Z.wunsch) Z.werk.musik(Z.wunsch, Z.eil);
   if (!Z.takt) Z.takt = setInterval(herzschlag, 60); return true;
 }
 /* Läuft 16-mal je Sekunde: Noten vorausplanen, ticken lassen, hängenden Ton erkennen */
@@ -262,21 +300,49 @@ function ticken() {
   Z.letzterTick = t; w.spiele('tick', { v: schlimm.nah * mitte(1.1, .6, Math.min(1, schlimm.rest / 150)), rate: mitte(1.35, .95, Math.min(1, schlimm.rest / 150)), pan: ort(schlimm.x, z), rang: 2, abstand: 0 });
 }
 
+/* Angekündigte Zone unter oder neben einer eigenen Figur: dumpfes Pochen, das in den Einschlag hineinläuft */
+function pochen() {
+  const z = Z.zustand, w = Z.werk; if (!z || !z.zonen || !z.zonen.length || !z.spieler || !laeuft()) return; let warn = 0, wert = 1e9, x = 0, drauf = false;
+  for (const p of z.spieler) if (p.lebt && eigen(Z.ids, p.id)) for (const q of z.zonen) { if (!q.warn) continue; const d = Math.max(Math.abs(q.i % z.w - p.x), Math.abs(((q.i / z.w) | 0) - p.y)); if (d > 1.6) continue; const n = q.warn + (d < .6 ? 0 : 45); if (n < wert) { wert = n; warn = q.warn; drauf = d < .6; x = q.i % z.w; } }
+  if (!warn) return; const t = w.ctx.currentTime; if (t - (Z.letztesPochen || 0) < (warn > 42 ? .24 : warn > 18 ? .15 : .09) - .02) return;
+  Z.letztesPochen = t; w.spiele('zonetick', { v: drauf ? 1 : .5, rate: mitte(1.45, .9, Math.min(1, warn / 80)), pan: ort(x, z), rang: 2, abstand: 0 });
+}
+/* Stimmlage der Endgegner und was ihre eigenen Taten (ab 6, siehe reise/kapitel/<welt>.js) bedeuten: Klang oder [Klang, Tempo, Verzug]; '' bleibt still. Was hier fehlt, gilt als Ausholen. */
+const LAGE = { teich: .86, schrebergarten: 1.06, freibad: .96, wohnzimmer: 1.2, waschsalon: .9, kuehlschrank: .76, finanzamt: 1.12, mond: .72 };
+const BOSSTAT = {
+  teich:          { 6: 'holtaus', 7: ['angriff', 1.15], 8: 'aufprall', 9: ['holtaus', 1.3], 10: ['angriff', .9], 11: '' },                              // duckt, fliegt, platscht, zielt, leckt, Bauch (dazu kommt 'schluck')
+  schrebergarten: { 6: 'holtaus', 7: 'angriff', 8: '', 9: ['holtaus', 1.35] },                                                                         // dreht auf, mäht, bremst, Paragraf
+  freibad:        { 6: 'holtaus', 7: ['angriff', .8], 8: 'luecke', 9: '', 10: ['holtaus', 1.25], 11: ['schluck', .8] },                                 // türmt, bricht, flach, steht auf, spuckt, taucht
+  wohnzimmer:     { 6: 'holtaus', 7: ['holtaus', 1.25], 9: ['luecke', 1, .6], 10: '' },                                                                 // schlägt, rasselt, offen (nach dem 'kuckuck'), zu
+  waschsalon:     { 6: 'holtaus', 7: ['holtaus', 1.12], 8: ['holtaus', .8], 9: 'luecke', 10: '', 11: '' },                                               // vier, acht, schleudert (dazu 'stampf'), offen, schluckt (dazu 'schluck'), klappt zu
+  kuehlschrank:   { 6: 'holtaus', 7: ['angriff', 1.1], 8: ['luecke', 1, .35], 9: ['holtaus', 1.2], 10: '', 11: ['holtaus', 1.35] },                     // holt, schwappt, träge (nach dem 'platsch'), wirft, teilt (dazu 'portion'), spuckt
+  finanzamt:      { 6: '', 7: '', 8: 'holtaus', 9: 'aufprall', 10: ['holtaus', 1.2], 11: ['holtaus', .9] },                                             // gräbt, Spur, Beben, kommt hoch, Wurf, Akten
+  mond:           { 6: 'holtaus', 7: ['angriff', .9], 8: ['holtaus', 1.2], 9: ['holtaus', 1.4], 10: ['holtaus', .9], 11: 'bossda', 12: 'luecke', 13: ['holtaus', .9] },   // Klappe, Strahl, Meteore, Mäuse, Kreisel, tobt, offen, Kreisel links
+};
+/* Tonleiter zur Briefsuche, vom letzten Brief aus rückwärts: Der letzte landet immer auf dem Grundton, egal wie viele es sind */
+const LEITER = [0, -1, -3, -5, -7, -8, -10, -12, -13, -15, -17, -19];
+
 function ereignis(ev, zustand, ids) {
   if (zustand) { Z.zustand = zustand; if (!Z.horcht) Z.gehoert = performance.now(); } if (ids) Z.ids = ids;
   const w = Z.werk, z = zustand || Z.zustand, [art, a, b, c, d, e] = ev;
   if (art === 'torschluss') { Z.eil = true; if (w) for (const k of w.kapellen) k.eile(true); } else if (art === 'los' || art === 'rundenende') { Z.eil = false; if (w) { for (const k of w.kapellen) k.eile(false); w.tuer.frequency.setTargetAtTime(18000, w.ctx.currentTime, .1); } }
   if (!laeuft() || document.hidden) return;                 // nichts anstauen, was später auf einmal losgeht
-  const welt = z && WELTKLANG[z.welt] ? z.welt : w.welt || 'teich'; if (welt !== w.welt) backeWelt(welt);
+  const welt = z && WELTKLANG[z.welt] ? z.welt : w.welt || 'teich'; if (welt !== w.welt) backeWelt(welt); if (z && z.reise) backeReise();
   const figur = id => z && z.spieler && z.spieler.find(p => p.id === id), px = id => { const p = figur(id); return p ? ort(p.x, z) : 0; }, ix = i => (z && z.w ? ort(i % z.w, z) : 0), mein = eigen(ids || Z.ids, a);
   const s = (n, o) => w.spiele(n, o), seite = r => (r === 2 ? [-.8, .8] : r === 4 ? [.8, -.8] : [0, 0]);
+  /* Dichte Folgen: nichts innerhalb von 'abstand', und je länger es so weitergeht, desto leiser */
+  const reihe = (n, o, abstand, fenster = .9) => { if (w.ctx.currentTime - (w.zuletzt.get(n) ?? -9) < abstand) return; s(n, { ...o, abstand, v: (o.v ?? 1) * [1, .76, .6, .5, .42][Math.min(4, w.serie(n, fenster))] }); };
+  /* Mehreres im selben Augenblick purzelt nacheinander, höchstens 'max' */
+  const purzel = (n, o, max, takt) => { const i = w.serie(n, .1); if (i < max) s(n, { ...o, abstand: 0, warte: i * takt, v: (o.v ?? 1) * .8 ** i, rate: (o.rate || 1) * (1 + i * .09) }); };
+  /* Ende einer Etappe: Spiel und Oberfläche dürfen es beide melden, es klingt einmal */
+  const tusch = ja => { const t = w.ctx.currentTime; if (t - (Z.tusch ?? -99) < 9) return; Z.tusch = t; w.ducken(.22, ja ? 1.6 : 1.5); s(ja ? 'etappe_ja' : 'etappe_nein', { rang: 9, rein: true }); };
   switch (art) {
-    case 'zaehl': return s('zaehl', { rang: 8, rate: a === 1 ? 1.12 : 1 });
-    case 'los': return s('los', { rang: 9 });
+    case 'zaehl': Z.tusch = -99; return s('zaehl', { rang: 8, rate: a === 1 ? 1.12 : 1 });
+    case 'los': Z.tusch = -99; if (z && z.reise && z.reise.ziel === 'boss') s('bossda', { rang: 8, rate: LAGE[welt], warte: .75 }); return s('los', { rang: 9 });
     case 'bombe': return s('bombe:' + welt, { pan: ort(a, z), rang: 3, v: .8, schluessel: 'bombe', abstand: .04 });
     case 'bumm': return w.bumm(welt, ort(a, z), d);
     case 'weg': return s('weg:' + welt, { pan: ix(a), rang: 1, schluessel: 'weg', abstand: .07, warte: .03 });
-    case 'ding': return mein ? s(DINGE[b] ? 'ding_' + DINGE[b].id : 'ding', { pan: ort(c, z) * .5, rang: 6, schluessel: 'ding' + a, abstand: .03 }) : s(DINGE[b] && DINGE[b].id === 'pech' ? 'ding_pech' : 'ding_fremd', { pan: ort(c, z), rang: 2, v: DINGE[b] && DINGE[b].id === 'pech' ? .4 : 1 });
+    case 'ding': if (DINGE[b] && DINGE[b].id === 'brief') return; if (DINGE[b] && DINGE[b].id === 'porto') return s('ding_porto', { pan: ort(c, z) * .5, rang: 7, v: mein ? 1 : .75 }); return mein ? s(DINGE[b] ? 'ding_' + DINGE[b].id : 'ding', { pan: ort(c, z) * .5, rang: 6, schluessel: 'ding' + a, abstand: .03 }) : s(DINGE[b] && DINGE[b].id === 'pech' ? 'ding_pech' : 'ding_fremd', { pan: ort(c, z), rang: 2, v: DINGE[b] && DINGE[b].id === 'pech' ? .4 : 1 });
     case 'dingweg': return s('dingweg', { pan: ix(a), rang: 1, abstand: .08 });
     case 'tod': if (mein) { w.ducken(.35, .7); return s('tod', { pan: ort(c, z) * .5, rang: 9, warte: .09, abstand: .02 }); } return s('tod_fremd', { pan: ort(c, z), rang: 6, rate: .86 + ((a || 0) % 5) * .08, warte: .07, abstand: .06 });
     case 'schild': return s('schild', { pan: px(a), rang: 7, v: mein ? 1 : .6 });
@@ -304,8 +370,31 @@ function ereignis(ev, zustand, ids) {
     case 'geist': return s('geist', { pan: px(a), rang: 4, v: mein ? 1 : .5 });
     case 'torschluss': return s('torschluss', { rang: 9 });
     case 'spruch': return s('spruch' + b, { pan: px(a) * .7, rang: 5, rate: [1, .82, 1.22, .92, 1.36, .74, 1.1, 1.5][(a || 0) % 8], schluessel: 'spruch' + a, abstand: .15 });
-    case 'rundenende': { w.ducken(.4, 1.1); const l = a || []; return s(!l.length ? 'unentschieden' : l.some(i => eigen(ids || Z.ids, i)) || !(ids || Z.ids || []).some?.(i => i >= 0) ? 'gewonnen' : 'verloren', { rang: 9 }); }
+    case 'rundenende': { if (z && z.reise) return tusch(!!(a && a.length)); w.ducken(.4, 1.1); const l = a || []; return s(!l.length ? 'unentschieden' : l.some(i => eigen(ids || Z.ids, i)) || !(ids || Z.ids || []).some?.(i => i >= 0) ? 'gewonnen' : 'verloren', { rang: 9 }); }
     case 'sieger': w.ducken(.35, 1.9); return s('sieger', { rang: 9 });
+    /* Reise */
+    case 'viechneu': return purzel('viechneu', { pan: ort(a, z), rang: 2, rate: [1, .84, 1.16][c] || 1 }, 4, .08);
+    case 'viechtreffer': return c > 0 ? reihe('viechtreffer', { pan: ort(a, z), rang: 4 }, .06) : undefined;      // beim letzten Treffer spricht der Abgang
+    case 'viechtot': return purzel('viechtot', { pan: ort(a, z), rang: 6, rate: [1, .85, 1.15][c] || 1 }, 4, .09);
+    case 'bosstat': { const [n, f = 1, warte = 0] = [].concat((BOSSTAT[welt] || {})[a] ?? ['', 'holtaus', 'angriff', 'luecke', '', ''][a] ?? 'holtaus'); return n ? s(n, { pan: ort(b, z), rang: 7, rate: n === 'luecke' ? f : LAGE[welt] * f, schluessel: 'boss' + n, abstand: .3, warte }) : undefined; }
+    case 'bosstreffer': { if (!(c > 0)) return; const q = z && z.wesen && z.wesen.find(q => q.art === 'boss'); w.ducken(.5, .3); return s('bosstreffer', { pan: ort(a, z) * .7, rang: 8, warte: .09, rate: 1 + (q && q.max ? .24 * (1 - c / q.max) : 0) }); }     // beides kommt mit dem Knall zusammen und muss danach noch zu hören sein
+    case 'abgeprallt': return s('abgeprallt', { pan: ort(a, z), rang: 7, abstand: .15, warte: .2 });
+    case 'bosstot': w.ducken(.2, 2.3); return s('bosstot', { pan: ort(a, z) * .5, rang: 9 });
+    case 'zone': {                                          // ganze Reihen werden im selben Schritt heiß: ein Schlag in ihrer Mitte
+      let n = 0, x = 0; if (z && z.zonen) for (const q of z.zonen) if (!q.warn) { n++; x += q.i % z.w; } const o = { pan: n ? ort(x / n, z) : ix(a), rang: 5, v: .78 + .04 * Math.min(6, n || 1) };
+      reihe('zone', o, (w.serien.get('zone') || []).length > 3 ? .2 : .12, 1.4); return; }
+    case 'geschossweg': return reihe('geschossweg', { pan: ort(a, z), rang: 2, rate: [1, .84, 1.18][c] || 1 }, .07);
+    case 'brief': {
+      const R = z && z.reise, noch = R && R.soll >= d ? R.soll - d : -1, h = noch >= 0 ? LEITER[Math.min(11, noch)] : LEITER[Math.max(0, 8 - (d || 1))], o = { pan: ort(b, z) * .5, rang: 7, v: mein ? 1 : .8, rein: true, abstand: 0 };
+      s('brief', { ...o, rate: 2 ** (h / 12) }); if (!noch) for (const [i, f] of [[1, 4], [2, 7]]) s('brief', { ...o, v: o.v * .8, rate: 2 ** (f / 12), warte: i * .11 }); return; }
+    case 'offen': w.ducken(.5, .7); return s('offen', { pan: ix(a), rang: 8 });
+    case 'marke': return s('marke', { pan: ort(b, z), rang: 5, warte: .55, abstand: .1 });
+    case 'zurueck': { const alle = w.ctx.currentTime - (Z.porto ?? -9) < .3; return s('zurueck', { pan: alle ? 0 : ort(b, z), rang: 6, v: mein || alle ? 1 : .8, warte: alle ? .75 : 0, abstand: .1 }); }   // nach einem Neuanfang kommen alle auf einmal
+    case 'porto': { Z.porto = w.ctx.currentTime; w.ducken(.4, .8); if (!(a > 0)) return s('porto_leer', { rang: 8 }); s('porto', { rang: 8 }); for (let i = 0; i < Math.min(5, a); i++) s('porto_rest', { rang: 7, warte: .62 + i * .13, abstand: 0, rein: true }); return; }   // so oft klingelt, was noch übrig ist
+    case 'etappe': return tusch(typeof a === 'boolean' ? a : !!b);      // kurz ['etappe', geschafft] oder wie aus dem Match ['etappe', nr, geschafft, siegel]
+    case 'kracht': case 'stampf': case 'platsch': case 'portion': return s('aufprall', { pan: ort(a, z), rang: 7, abstand: .2, rate: art === 'portion' ? 1.35 : LAGE[welt] });
+    case 'schluck': return s('schluck', { pan: ort(a, z), rang: 7, abstand: .18 });
+    case 'kuckuck': return s('kuckuck', { pan: ort(a, z), rang: 7, rein: true });
   }
 }
 
@@ -325,13 +414,13 @@ export const ton = {
     }
     anlassen();
   }),
-  musik: sicher(name => { name = LIEDER[name] ? name : null; Z.wunsch = name; if (!Z.werk) return; backeStueck(name); if (WELTKLANG[name]) backeWelt(name); Z.werk.musik(name, Z.eil); }),
+  musik: sicher(name => { name = LIEDER[name] ? name : null; Z.wunsch = name; if (!Z.werk) return; backeStueck(name); if (WELTKLANG[name]) backeWelt(name); if (REISESTUECK.has(name)) backeReise(); Z.werk.musik(name, Z.eil); }),
   eile: sicher(ja => { Z.eil = !!ja; if (Z.werk) for (const k of Z.werk.kapellen) k.eile(Z.eil); }),
   ereignis: sicher((ev, zustand, ids) => { if (Array.isArray(ev) && typeof document !== 'undefined') ereignis(ev, zustand, ids); }),
   /* Einmal je Bild, freiwillig: hält das Ticken der nächsten Bombe genau */
-  horch: sicher((zustand, ids) => { Z.zustand = zustand; if (ids) Z.ids = ids; if (!Z.werk || typeof performance === 'undefined') return; Z.horcht = true; Z.gehoert = performance.now(); ticken(); }),
+  horch: sicher((zustand, ids) => { Z.zustand = zustand; if (ids) Z.ids = ids; if (!Z.werk || typeof performance === 'undefined') return; Z.horcht = true; Z.gehoert = performance.now(); ticken(); pochen(); }),
   klick: sicher(() => { if (laeuft()) Z.werk.spiele('klick', { rang: 5, abstand: .03 }); }),
   laut: sicher((l = {}) => { for (const k of ['effekte', 'musik']) if (Number.isFinite(l[k])) Z.laut[k] = Math.max(0, Math.min(1, l[k])); laut(); }),
 };
 /* Für Messungen im Werkzeugkasten, nicht fürs Spiel */
-export const pruefstand = { KLAENGE, WELTKLANG, weltnamen, klang, Z };
+export const pruefstand = { KLAENGE, REISEKLANG, BOSSTAT, WELTKLANG, weltnamen, klang, Z };

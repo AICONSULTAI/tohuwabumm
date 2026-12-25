@@ -1,4 +1,4 @@
-/* Musik von Tohuwabumm: zehn eigene Stücke als Noten-Daten, die Instrumente dazu und ein kleiner Sequenzer.
+/* Musik von Tohuwabumm: dreizehn eigene Stücke als Noten-Daten, die Instrumente dazu und ein kleiner Sequenzer.
    Schreibweise
      Melodie   'c5/4 e5 r/2 | …'  Note/Länge in Sechzehnteln, die Länge gilt bis zur nächsten Angabe, r = Pause, | = Takt
      Akkorde   'Am7 | D7 G7 | …'  mehrere je Takt teilen ihn gleichmäßig
@@ -365,6 +365,169 @@ export const LIEDER = {
       },
     },
   },
+
+  /* Endgegner: ein Brocken stapft und stolpert, zwei Freche äffen ihn nach. C ist Schleichen, damit drei Minuten nicht ermüden. */
+  boss: {
+    bpm: 134, schlagV: .953, form: 'A A2 B C A3 B2',
+    spuren: {
+      melodie: { art: 'noten', st: 'brummbart', v: .295, pan: -.15, kurz: .8 },
+      gegen:   { art: 'noten', st: 'kazoo', v: .384, pan: .28, kurz: .78 },
+      zeh:     { art: 'noten', st: 'zupf', v: .382, pan: .1 },
+      bass:    { art: 'bass', st: 'tuba', v: .177, lage: 34, kurz: .7 },
+      akk:     { art: 'akkord', st: 'balg', v: .093, lage: 57, pan: .2, kurz: .55 },
+    },
+    teile: {
+      A: {
+        akkorde: 'Em | Em | F7 | Em | Am | F7 | B7 | Em',
+        melodie: `e4/2 e3 r g3/1 g#3 a3/2 a#3 b3 r | d4/2 b3 r/12 | f4/2 f3 r a3/1 bb3 b3/2 c4 eb4 r | d4/2 b3 r/12 |
+                  a3/3 c4 e4/2 c4/3 a3 r/2 | a3/3 c4 eb4/2 c4/3 a3 r/2 | b3/2 d#4 f#4 a4 r a4/1 g4 f#4/2 d#4 | e4/2 r b3 r e3/4 r`,
+        gegen: { 1: 'r/6 b4/1 b4 e5/2 g5 f#5 b4', 3: 'r/6 b5/1 a5 f#5/2 g5 d5 e5', 5: 'r/8 f5/2 eb5 c5/4', 6: 'r/8 f#5/2 a5 b5/4', 7: 'g5/2 r f#5 r e5/4 r' },
+        bass: { '*': '1..1..5.1..1..5.', 2: '1..1..5.1..1..a.', 6: '1..1..5.1.3.5.a.', 7: '1..1..5.1.......' },
+        akk: '..x..x..x..x..x.',
+        schlag: { kick: 'x.....x.x.......|x.....x.x...x...', trommel: '....x.......x..o', hut: '..x...x...x...x.', bumms: { 0: 'x...............', 2: 'x...............' }, holz: { 1: '......x.x...x...', 3: '......x.x...x.x.' }, topf: { 7: '..........x.x.x.' } },
+      },
+      A2: {
+        wie: 'A',
+        akkorde: 'Em | Em | F7 | Em | Am | F7 | B7 | Em E7',
+        melodie: { 0: 'e4/2 e3 r g3/1 g#3 a3/2 a#3 b3 d4', 2: 'f4/2 f3 r a3/1 bb3 b3/2 c4 eb4 f4', 4: 'c4/3 a3 e3/2 a3/3 c4 e4/2', 5: 'eb4/3 c4 a3/2 f3/3 a3 c4/2', 7: 'e4/2 r b3 r g#3 r b3 r' },
+        gegen: { 1: 'r/6 e5/1 e5 g5/2 b5 a5 f#5', 3: 'r/6 g5/1 a5 b5/2 e5 d5 b4', 4: 'e5/2 r/4 e5/1 e5 a5/2 r e5 r', 5: 'eb5/2 r/4 eb5/1 eb5 a5/2 r f5 r', 6: 'f#5/2 r d#5 r b4/1 d#5 f#5 a5 b5/2 r', 7: 'g5/2 r e5 r g#5 r d5 r' },
+        schlag: { kick: 'x.....x.x.......|x.....x.x...x...', trommel: '....x..o....x.oo', hut: 'o.x.o.x.o.x.o.x.', bumms: { 0: 'x...............', 2: 'x...............' }, holz: { 1: '......x.x...x...', 3: '......x.x...x.x.' }, klatsch: { 4: '..x..x..x..x....', 5: '..x..x..x..x....' }, toms: { 7: '........x.x.xxx.' } },
+      },
+      B: {
+        akkorde: 'Am | Em | F | C | Dm | Am | F7 | B7',
+        melodie: `r/12 a3/2 e3 | r/12 b3/2 e3 | r/12 c4/2 f3 | c4/2 r c4 r g3/4 r | r/12 a3/2 d4 | r/12 a3/2 e3 | f4/3 eb4 c4/2 a3/3 c4 f3/2 | b3/4 r b3/2 a3 f#3 d#3`,
+        gegen: `a5/1 a5 r/2 g#5/1 a5 r/2 e5 c5 a4/4 | b5/1 b5 r/2 a#5/1 b5 r/2 g5 e5 b4/4 | c6/1 c6 r/2 b5/1 c6 r/2 a5 f5 c5/4 | g5/2 e5/1 g5 c6/2 g5 e5/4 r |
+                d5/1 d5 r/2 c#5/1 d5 r/2 f5 a5 d6/4 | c6/1 c6 r/2 b5/1 c6 r/2 a5 e5 c5/4 | a5/2 f5 eb5 c5 f5 eb5 c5 a4 | b4/1 b4 r/2 a#4/1 b4 r/2 d#5 f#5 a5/4`,
+        bass: { '*': '1.8.1.8.1.8.5.8.', 6: '1.8.1.8.1.8.1.a.', 7: '1...1...1.3.5.a.' },
+        akk: { '*': '..x...x...x...x.', 7: 'x...x...x...x...' },
+        schlag: { kick: 'x...x...x...x...', trommel: { '*': '..o.x.o...o.x.oo', 7: 'x...x...xoxoxxxx' }, hut: 'x.o.x.o.x.o.x.o.', topf: { 3: '............x.x.', 6: '............x.x.' } },
+      },
+      B2: {
+        wie: 'B',
+        melodie: { 0: 'a3/2 r/8 a3/2 c4 e4', 1: 'g4/2 r/8 b3/2 a#3 b3', 2: 'c4/2 r/8 f3/2 a3 c4', 4: 'd4/2 r/8 d4/2 c#4 d4', 5: 'e4/2 r/8 a3/2 g#3 a3' },
+        schlag: { kick: 'x...x...x...x...', trommel: { '*': '..o.x.o...o.x.oo', 7: 'x...x...xoxoxxxx' }, hut: 'x.o.x.o.x.o.x.o.', klatsch: '....x.......x...', deckel: { 0: 'x...............', 4: 'x...............' }, topf: { 1: '..............x.', 3: '............x.x.', 5: '..............x.', 6: '............x.x.' } },
+      },
+      C: {
+        akkorde: 'Em | C7 | Am6 | B7 | Em | C7 | F7 | B7',
+        zeh: `e5/2 r g5 r b5 r a#5 b5 | g5/2 r e5 r c5 r/6 | a4/2 r c5 r e5 r f#5 e5 | d#5/2 r b4 r/10 | e5/2 r g5 r b5 r d6 r | c6/2 r bb5 r g5 r e5 r | eb5/2 r f5 r a5 r c6 r | b5/2 r b4/1 b4 r/2 d#5 f#5 a5 r`,
+        melodie: { 1: 'r/12 c4/2 bb3', 3: 'r/8 b3/2 a3 f#3 r', 7: 'r/8 b3/2 r b3 r' },
+        bass: { '*': '1.......5.......', 6: '1.......1.....a.', 7: '1.......1...1...' },
+        schlag: { rim: 'x.......x.......|x.......x...x...', besen: { '*': '....o.......o...', 7: '....x.......x...' }, tropf: { 1: '........x.......', 5: '..........x.....' }, trommel: { 7: '........o.o.xxxx' } },
+      },
+      A3: {
+        wie: 'A2',
+        gegen: `r/6 b4/1 b4 c5/2 c#5 d5 f#5 | g5/2 b5 r/4 b5/2 a5 f#5 e5 | r/6 c5/1 c5 d5/2 eb5 f5 a5 | b5/2 g5 r/4 g5/2 f#5 d5 b4 | e5/3 a5 c6/2 a5/3 e5 r/2 | eb5/3 a5 c6/2 a5/3 f5 r/2 | f#5/2 a5 b5 f#5 r c6/1 b5 a5/2 f#5 | g5/2 r e5 r d5 r e5 r`,
+        schlag: { kick: 'x.....x.x...x...', trommel: '..o.x..o..o.x.oo', hut: 'x.o.x.o.x.o.x.o.', bumms: { 0: 'x...............', 2: 'x...............', 4: 'x...............' }, holz: '..x..x..x..x..x.', topf: { 1: '..x.............', 3: '..x.............' }, toms: { 7: '........x.x.xxx.' } },
+      },
+    },
+  },
+
+  /* Letzter Endgegner: derselbe Brocken, eine kleine Terz höher und mit ganzer Kapelle. D ist die Stelle, an der das Ding nur über der Käserei schwebt. */
+  finale: {
+    bpm: 148, schlagV: .991, form: 'A B D A2 C B2', echo: { schlaege: .75, zurueck: .28, ton: 2600 },
+    spuren: {
+      melodie: { art: 'noten', st: 'blech', v: .275, pan: -.12, satz: 2, satzAb: 65, satzV: .5, kurz: .8 },
+      gegen:   { art: 'noten', st: 'kazoo', v: .322, pan: .3, kurz: .78 },
+      waber:   { art: 'noten', st: 'waber', v: .105, pan: .05, echo: .3, kurz: 1 },
+      bass:    { art: 'bass', st: 'tuba', v: .172, lage: 34, kurz: .7 },
+      akk:     { art: 'akkord', st: 'balg', v: .088, lage: 57, pan: .22, kurz: .55 },
+    },
+    teile: {
+      A: {
+        akkorde: 'Gm | Gm | Ab7 | Gm | Cm | Ab7 | D7 | Gm G7',
+        melodie: `g4/2 g3 r bb3/1 b3 c4/2 c#4 d4 f4 | g4/4 d4 r/8 | ab4/2 ab3 r c4/1 db4 d4/2 eb4 gb4 ab4 | g4/4 d4 r/8 |
+                  c5/3 g4 eb4/2 c5/3 d5 eb5/2 | eb5/3 c5 ab4/2 gb4/3 ab4 c5/2 | d5/2 c5/1 d5 f#4/2 a4 c5 a4/1 c5 d5/2 f#5 | g5/4 d5/2 bb4 b4 r d5 r`,
+        gegen: { 1: 'r/8 d5/1 d5 g5/2 bb5 a5', 3: 'r/8 d6/1 c6 a5/2 bb5 g5', 5: 'r/6 eb5/1 eb5 ab5/2 r c6 r' },
+        bass: { '*': '1..1..5.1..1..5.', 2: '1..1..5.1..1..a.', 6: '1..1..5.1.3.5.a.', 7: '1..1..5.1..1..5.' },
+        akk: '..x..x..x..x..x.',
+        schlag: { kick: 'x.....x.x...x...', trommel: '....x..o..o.x.oo', hut: 'o.x.o.x.o.x.o.x.', bumms: { 0: 'x...............', 2: 'x...............', 4: 'x...............' }, holz: { 1: '......x.x...x...', 3: '......x.x...x.x.' }, toms: { 7: '........x.x.xxx.' }, deckel: { 0: 'x...............' } },
+      },
+      A2: {
+        wie: 'A',
+        akkorde: 'Gm | Gm | Ab7 | Gm | Cm | Ab7 | D7 | Gm Bb7',
+        melodie: { 1: 'g4/4 d4 bb4/2 a4 f4 d4', 3: 'g4/4 d4 d5/2 c5 bb4 g4', 7: 'g5/4 d5/2 bb4 ab4 r d5 r' },
+        gegen: `r/6 d5/1 d5 eb5/2 e5 f5 a5 | bb5/2 d6 r/4 g5/2 f5 d5 bb4 | r/6 eb5/1 eb5 f5/2 gb5 ab5 c6 | d6/2 bb5 r/4 bb5/2 a5 f5 d5 | eb5/2 r/4 eb5/1 eb5 g5/2 r c6 r | c6/2 r/4 c6/1 c6 ab5/2 r eb5 r | a5/2 r f#5 r d5/1 f#5 a5 c6 d6/2 r | bb5/2 r g5 r f5 r bb5 r`,
+        schlag: { kick: 'x.....x.x...x...', trommel: '..o.x..o..o.x.oo', hut: 'x.o.x.o.x.o.x.o.', bumms: { 0: 'x...............', 2: 'x...............', 4: 'x...............' }, holz: '..x..x..x..x..x.', kuhglocke: { 1: 'x...x...........', 3: 'x...x...........' }, toms: { 7: '........x.x.xxx.' }, deckel: { 0: 'x...............', 4: 'x...............' } },
+      },
+      B: {
+        akkorde: 'Cm | Gm | Ab | Eb | Fm | Cm | Ab7 | D7',
+        melodie: `r/12 c4/2 g4 | r/12 d4/2 g4 | r/12 eb4/2 ab4 | bb4/2 r bb4 r eb4/4 r | r/12 c4/2 f4 | r/12 g4/2 eb4 | ab4/3 gb4 eb4/2 c4/3 eb4 ab4/2 | d4/4 r d4/2 f#4 a4 c5`,
+        gegen: `c5/1 c5 r/2 b4/1 c5 r/2 eb5 g5 c6/4 | d5/1 d5 r/2 c#5/1 d5 r/2 g5 bb5 d6/4 | eb5/1 eb5 r/2 d5/1 eb5 r/2 ab5 c6 eb6/4 | bb5/2 g5/1 bb5 eb6/2 bb5 g5/4 r |
+                f5/1 f5 r/2 e5/1 f5 r/2 ab5 f5 c5/4 | eb5/1 eb5 r/2 d5/1 eb5 r/2 g5 eb5 c5/4 | c5/2 eb5 gb5 ab5 c6 ab5 gb5 eb5 | d5/1 d5 r/2 c#5/1 d5 r/2 f#5 a5 c6/4`,
+        bass: { '*': '1.8.1.8.1.8.5.8.', 6: '1.8.1.8.1.8.1.a.', 7: '1...1...1.3.5.a.' },
+        akk: { '*': '..x...x...x...x.', 7: 'x...x...x...x...' },
+        schlag: { kick: 'x...x...x...x...', trommel: { '*': '..o.x.o...o.x.oo', 7: 'x...x...xoxoxxxx' }, hut: 'x.o.x.o.x.o.x.o.', topf: { 3: '............x.x.', 6: '............x.x.' } },
+      },
+      B2: {
+        wie: 'B',
+        melodie: { 0: 'c5/6 g4/2 eb4/4 r', 1: 'd5/6 bb4/2 g4/4 r', 2: 'eb5/6 c5/2 ab4/4 r', 4: 'f5/6 c5/2 ab4/4 r', 5: 'eb5/6 c5/2 g4/4 r' },
+        schlag: { kick: 'x...x...x...x...', trommel: { '*': 'o.o.x.o.o.o.x.oo', 7: 'x...x...xoxoxxxx' }, hut: 'x.o.x.o.x.o.x.o.', klatsch: '....x.......x...', deckel: { 0: 'x...............', 4: 'x...............' }, topf: { 3: '............x.x.', 6: '............x.x.' }, muh: { 7: '........o.......' } },
+      },
+      C: {
+        akkorde: 'Eb | F | Gm | Gm | Eb | F | D7 | G7',
+        melodie: `bb4/6 g4/2 eb5/8 | c5/6 a4/2 f5/8 | g5/6 d5/2 bb4/4 d5 | a4/2 bb4 d5 bb4 g4/8 | bb4/6 eb5/2 g5/4 eb5 | a4/6 c5/2 f5/4 a5 | f#5/2 d5 a4 d5 f#5 a5 c6/4 | b5/2 r g5 r f5 r d5 r`,
+        gegen: { 3: 'r/8 g5/1 g5 bb5/2 d6 bb5', 5: 'r/12 f5/1 a5 c6/2' },
+        waber: { 0: 'g5/16', 1: 'a5/16', 2: 'bb5/16', 4: 'bb5/16', 5: 'c6/16' },
+        bass: { '*': '1.1.1.1.5.5.5.5.', 3: '1.1.1.1.8.7.5.3.', 6: '1.1.1.1.5.5.3.3.', 7: '1...1...1.3.5.a.' },
+        akk: { '*': '..x...x...x...x.', 7: 'x...x...x...x...' },
+        schlag: { kick: 'x...x...x...x...', trommel: { '*': 'xoooxoooxoooxoxo', 7: 'x...x...xoxoxxxx' }, hut: '..x...x...x...x.', becken: { 0: 'x...............', 4: 'x...............' }, kuhglocke: { 2: 'x...x.x.x.......', 3: '....x.x.x.......' } },
+      },
+      D: {
+        akkorde: 'Gm | Ebmaj7 | Cm7 | D7 | Gm | Ebmaj7 | Ab7 | D7',
+        waber: `d5/8 g5/6 a5/2 | bb5/12 g5/4 | g5/6 f5/2 eb5/4 c5 | f#5/12 r/4 | bb5/8 a5/2 g5 d5/4 | g5/12 bb5/4 | c6/6 ab5/2 gb5/4 eb5 | d5/8 f#5/4 a5`,
+        gegen: { 3: 'r/6 a4/1 a4 c5/2 f#5 r/4', 7: 'r/8 a5/2 f#5 d5 c5' },
+        bass: { '*': '1.....1.5.......', 6: '1.....1.5.....a.', 7: '1.......1.3.5.a.' },
+        akk: { '*': '........x-......', 7: '........x...x...' },
+        schlag: { kick: 'x.....x.........', trommel: { '*': '........x.......', 7: '........o.o.xxxx' }, shaker: 'x.o.x.o.x.o.x.o.', kuhglocke: { 1: '..........x.x...', 5: '..........x.x...' }, muh: { 3: 'x...............' } },
+      },
+    },
+  },
+
+  /* Reisekarte und Ansichtskarten: der Postkarren zuckelt. Man hört es oft und kurz, darum fängt es jedes Mal bei einem anderen Teil an. */
+  reise: {
+    bpm: 86, schlagV: 5.064, schwung: .08, form: 'A B A2 C', einstieg: true, echo: { schlaege: .75, zurueck: .3, ton: 2400 },
+    spuren: {
+      melodie: { art: 'noten', st: 'okarina', v: .178, pan: -.1, echo: .3, kurz: .95 },
+      gegen:   { art: 'noten', st: 'glas', v: .193, pan: .35, echo: .4 },
+      bass:    { art: 'bass', st: 'kontra', v: .275, lage: 34 },
+      arp:     { art: 'arp', st: 'nylon', v: .190, lage: 58, pan: -.3 },
+      akk:     { art: 'akkord', st: 'epiano', v: .067, lage: 55, pan: .2 },
+    },
+    teile: {
+      A: {
+        akkorde: 'Ebmaj7 | Cm7 | Fm7 | Bb7 | Gm7 | Abmaj7 | Fm7 Bb7 | Eb6',
+        melodie: `f5/6 d5/2 eb5/4 bb4 | g5/4 eb5/2 d5 c5/4 r | ab4/2 c5 eb5/4 f5/8 | d5/6 f5/2 bb4/4 r | f5/6 d5/2 bb4/4 d5 | eb5/2 g5 c6/8 r/4 | ab5/4 c5 d5 f5 | eb5/10 r/6`,
+        gegen: { 3: 'r/8 f5/2 ab5 d6/4', 7: 'r/8 g5/2 bb5 c6/4' },
+        bass: { '*': '1-------5-----..', 6: '1-----a-1-----a-', 7: '1-------5-----..' },
+        arp: '1...3...4...3.2.|1...3...4...2.3.',
+        akk: 'x-------........',
+        schlag: { holz: 'x..o....x..o....', shaker: 'o...x...o...x...' },
+      },
+      A2: {
+        wie: 'A',
+        melodie: { 0: 'f5/6 d5/2 eb5 g5 bb5/4', 1: 'bb5/6 g5/2 eb5/4 r', 4: 'd6/6 bb5/2 f5/4 d5', 5: 'c6/6 g5/2 eb5/4 r' },
+        gegen: { 1: 'r/8 bb5/2 c6 eb6/4', 3: 'r/8 f5/2 ab5 d6/4', 5: 'r/8 c6/2 eb6 g6/4', 7: 'r/8 g5/2 bb5 c6/4' },
+        schlag: { holz: 'x..o....x..o....', shaker: 'o...x...o...x...', glocke2: { 0: 'o...............' } },
+      },
+      B: {
+        akkorde: 'Cm7 | F7 | Bbmaj7 | Gm7 | Cm7 | Abmaj7 | Fm7 | Bb7',
+        melodie: `g5/4 eb5/2 c5 bb4/8 | a4/2 c5 eb5/4 f5/8 | a5/6 f5/2 d5/8 | bb4/2 d5 f5 d5 g5/8 | eb5/4 g5 bb5/6 g5/2 | ab5/4 g5/2 eb5 c5/8 | c5/2 f5 ab5/4 c6/6 ab5/2 | bb5/4 f5 d5 r`,
+        bass: { '*': '1-------5-----..', 3: '1-------1-----a-', 7: '1-------5---3---' },
+        arp: '1.2.3.4.3.2.3.2.',
+        akk: 'x-------........',
+        schlag: { holz: 'x..o..o.x..o....', shaker: 'o...x...o...x...' },
+      },
+      C: {
+        akkorde: 'Abmaj7 | Gm7 | Fm7 | Ebmaj7 | Abmaj7 | Gm7 | F7 | Bb7',
+        gegen: `c6/4 eb6 g5/8 | bb5/4 d6 f5/8 | ab5/4 c6 eb5/8 | d5/4 g5 bb5/8 | c6/4 g5 eb6/8 | d6/4 bb5 f5/8 | a5/4 c6 eb6/8 | d6/4 bb5 ab5 f5`,
+        melodie: { 4: 'eb5/12 r/4', 5: 'd5/12 r/4', 6: 'eb5/6 f5/2 a5/8', 7: 'ab5/8 f5/4 d5' },
+        bass: '1-------5-----..',
+        arp: '..3...4...3...2.',
+        akk: 'x-------........',
+        schlag: { holz: 'o.......o.......', shaker: 'o...o...o...o...' },
+      },
+    },
+  },
 };
 
 /* ───────── Noten lesen ───────── */
@@ -426,7 +589,7 @@ export function baueLied(id) {
           for (const w of z.split(/\s+/)) {
             const [no, le] = w.split('/'); if (le) len = +le;
             if (no !== 'r') { const h = midi(no), a = akkorde[pos], e = { s, m: [h], v: 1, von: ende === pos ? von : 0 };
-              if (sp.satz) { let g = h; for (let i = 0; i < sp.satz; i++) { g -= 3; while (!a.toene.some(x => (a.grund + x - g) % 12 === 0)) g--; e.m.push(g); } }
+              if (sp.satz && h >= (sp.satzAb || 0)) { let g = h; for (let i = 0; i < sp.satz; i++) { g -= 3; while (!a.toene.some(x => (a.grund + x - g) % 12 === 0)) g--; e.m.push(g); } }
               dazu(pos, e, len); von = h; ende = pos + len; }
             pos += len;
           }
@@ -557,6 +720,9 @@ const STIMMEN = {
   kasper:     { o: [['square', 1, 0, .6], ['sawtooth', 1, 7, .5]], f: ['lowpass', 800, 2700, 1500, .03, .1, 2.2, .4], h: [.01, .1, .72, .045], vib: [6.5, 15, .14], rutsch: [-1, .035] },
   zupf:       { o: [['triangle', 1, 0, 1]], fm: [3, .35, .06], h: [.003, .35, .01, .035] },
   blech:      { o: [['sawtooth', 1, 0, .6], ['sawtooth', 1, 9, .55]], f: ['lowpass', 700, 3400, 1700, .045, .2, 1, .35], h: [.022, .12, .8, .06], vib: [5.4, 11, .25] },
+  brummbart:  { o: [['sawtooth', 1, 0, .7], ['sawtooth', 1, 11, .4], ['square', .5, 0, .25]], f: ['lowpass', 380, 2100, 800, .05, .13, 3.2, .3], h: [.014, .12, .75, .05], vib: [5, 18, .2], rutsch: [-2, .05] },
+  kazoo:      { o: [['sawtooth', 1, 0, .7], ['square', 1, 14, .4]], f: ['bandpass', 1000, 1900, 1450, .03, .1, .9, .5], h: [.012, .08, .8, .035], vib: [6.8, 22, .1], rutsch: [-1.5, .04] },
+  okarina:    { o: [['sine', 1, 0, 1], ['triangle', 2, 3, .1], ['sine', 3, 0, .04]], hauch: .05, h: [.045, .15, .85, .12], vib: [4.7, 11, .3] },
   eilpuls:    { o: [['square', 1, 0, .7], ['sawtooth', 1, 6, .4]], f: ['lowpass', 500, 1300, 500, .01, .05, 2, .3], h: [.004, .1, .1, .03] },
 };
 
