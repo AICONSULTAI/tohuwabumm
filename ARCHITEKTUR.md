@@ -210,6 +210,7 @@ Im Ereignis `tod` steht als Täter -2 für ein Viech und -3 für Endgegner, Gesc
 
 ## Werkzeug für Endgegner (R = Ablauf, siehe reise/ablauf.js)
 `R.sim, R.z, R.n, R.schwierig 0..2, R.wut 0..1, R.zufall, R.tu(b, tat, dauer)`, `R.betaeube(b, dauer)`, `R.schwebe(b, x, y, tempo) → angekommen`, `R.zerquetsche(b)`, `R.zone(felder, {art, warn, heiss})`, `R.linie(x,y,r,weit,ueberFest)`, `R.umkreis(x,y,rad)`, `R.unter(b)`, `R.naechster(x,y) → [figur, abstand]`, `R.sicht(b, weit)`, `R.viech(typ,x,y)`, `R.viechIrgendwo(typ)`, `R.geschoss({typ,x,y,vx,vy,durch})`, `R.verwunde(b,n)`, `R.platz(ab)`. Eigener Zustand in Feldern von `b`. Zufall nur aus `R.zufall`, Zeit nur aus `b.uhr`/`R.uhr`.
+**`boss.wund`** (Pflicht, falls nicht immer verwundbar): Liste der Taten, in denen ein Treffer zählt, z. B. `wund: [TAT.BETAEUBT, 8]`. Fehlt sie, zählt jeder Treffer. `treffer()` muss dazu passen. Computer (`ki.js`) und Hinweise der Oberfläche lesen sie über `KAPITEL[i].boss.wund`. Lockt der Kniff mit einer Bombe (verschlucken, ansaugen, hochziehen), zusätzlich `koeder: [Taten, in denen eine Bombe in seiner Nähe oder Linie nützt]`.
 **Fairness:** Jeder Angriff ist mindestens 0,8 s vorher zu sehen (Zone oder Ausholbewegung), es gibt immer ein sicheres Feld in Laufnähe, nach jedem Angriff kommt eine Lücke zum Bombenlegen. Jeder Endgegner hat genau einen Kniff, den man ohne Erklärung nach zwei, drei Versuchen begreift, und wird mit sinkender Kraft wilder (`R.wut`).
 
 ## reise/bilder/<welt>.js
