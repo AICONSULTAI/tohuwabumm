@@ -48,7 +48,8 @@ function schiebe(p, r, weg, umg, hilfe) {
 /* Ein Schritt. r = gewünschte Richtung. Rückgabe: { laeuft, stoss } — stoss = Richtung, in der ein Hindernis blockiert. */
 export function bewege(p, r, umg) {
   if (p.starr > 0) return { laeuft: false, stoss: 0 };
-  if (!p.ki && r) { if (umg.regel === 'spiegel') r = gegen(r); if (LEIDEN[p.leiden | 0]?.id === 'dreh') r = gegen(r); }
+  if ((p.ki ?? -1) < 0 && r) {   // nur Menschen; Computer haben ki 0..2
+    if (umg.regel === 'spiegel') r = gegen(r); if (LEIDEN[p.leiden | 0]?.id === 'dreh') r = gegen(r); }
   const i = Math.round(p.y) * umg.w + Math.round(p.x), boden = umg.boden ? umg.boden[i] : 0, v = tempoVon(p, umg);
   let stoss = 0; if (r) p.blick = r;
   if (boden === BODEN.EIS) {                                              // Rutschen: Schwung in rr/rv
