@@ -10,7 +10,8 @@ const ganz = v => Math.abs(v - Math.round(v)) < EPS;
 
 /* p:   { x, y, blick, tempo, leiden, starr, rr, rv, rohr, ki }
    umg: { w, h, feld, boden, rohre, bomben, welle, tick, regel }  (boden, rohre, welle dürfen fehlen) */
-export function bombeAuf(umg, x, y) { for (const b of umg.bomben) if (!b.flug && Math.round(b.x) === x && Math.round(b.y) === y) return b; return null; }
+/* Liegende oder rollende Bombe auf dem Feld. Die heiße Kartoffel (art 1) klebt am Träger und versperrt nichts. */
+export function bombeAuf(umg, x, y) { for (const b of umg.bomben) if (!b.flug && b.art !== 1 && Math.round(b.x) === x && Math.round(b.y) === y) return b; return null; }
 export function frei(umg, x, y, p) {
   if (x < 0 || y < 0 || x >= umg.w || y >= umg.h || umg.feld[y * umg.w + x] !== FELD.LEER) return false;
   const b = bombeAuf(umg, x, y); return !b || (p && Math.round(p.x) === x && Math.round(p.y) === y);

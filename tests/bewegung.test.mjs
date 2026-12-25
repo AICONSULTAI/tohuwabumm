@@ -21,3 +21,12 @@ test('Figuren bleiben auf Gitterlinien und in freien Feldern, auch auf Eis und i
     }
   }
 });
+
+test('Bomben versperren den Weg, die heiße Kartoffel nicht', () => {
+  for (const [art, weit] of [[0, false], [1, true], [2, false]]) {
+    const p = figur({ x: 2, y: 4 }), u = umg({ bomben: [{ id: 1, x: 4, y: 4, art, flug: null }] }); let stoss = 0;
+    for (let i = 0; i < 60; i++) stoss = bewege(p, 2, u).stoss || stoss;
+    assert.equal(p.x > 4, weit, `art ${art}: x ${p.x}`); assert.equal(stoss, weit ? 0 : 2);
+  }
+  const p = figur({ x: 4, y: 4 }); bewege(p, 2, umg({ bomben: [{ id: 1, x: 4, y: 4, art: 0, flug: null }] })); assert.ok(p.x > 4, 'von der eigenen Bombe herunterlaufen geht');
+});
