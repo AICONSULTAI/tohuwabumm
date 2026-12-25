@@ -6,7 +6,7 @@ import { baueKarte } from './karten.js';
 import { EIGENHEIT } from './eigenheiten.js';
 import { REGEL } from './regeln.js';
 
-const NACHLAUF = sek(1.2), NOTBREMSE = sek(12), LETZTER_REGEN = sek(20), GEIST_NACH = sek(1.5);
+const NACHLAUF = sek(1.2), NOTBREMSE = sek(12), LETZTER_REGEN = sek(10), GEIST_NACH = sek(1.5);
 const GEIST_TEMPO = 5.5, GEIST_ZUENDER = sek(1.4), IMMUN = sek(1), KURZE_WEITE = 1, EPS = 1e-6;
 const DICHTE = [0.24, 0.42, 0.65];                          // Anteil der weichen Blöcke mit Inhalt je cfg.dinge
 const SCHALTER = ['stiefel', 'schleuder', 'stachel', 'fern', 'schild', 'super'];
@@ -393,7 +393,7 @@ export class Sim {
 
   /* ---------- Rundenende ---------- */
   _torschluss() {
-    const z = this.zustand; if (z.rest > 0) return;
+    const z = this.zustand; if (z.rest > 0 || this.entschieden) return;
     if (!this._geschlossen) { this._geschlossen = true; this.ereignis(['torschluss']); }
     if (--this._fallUhr > 0) return;
     const naechstes = l => { while (l.length) { const i = l.shift(); if (z.feld[i] !== FELD.FEST) return i; } return -1; };
@@ -411,7 +411,7 @@ export class Sim {
   get entschieden() { return this._entschieden >= 0; }
   _pruefeEnde() {
     const n = this._seiten(), grenze = this._seitenAnfang > 1 ? 1 : 0;   // allein in der Arena: es geht weiter, bis man ausscheidet
-    if (this._entschieden < 0) { if (n <= grenze) this._entschieden = NACHLAUF; return; }
+    if (this._entschieden < 0) { if (n <= grenze) { this._entschieden = NACHLAUF; this.zustand.schatten.length = 0; } return; }   // wer übrig ist, wird nicht noch von oben erschlagen
     if (--this._entschieden > 0) return;
     const oben = this.zustand.spieler.find(p => p.lebt), seite = oben ? this._seite(oben) : null;
     this.sieger = oben ? this.zustand.spieler.filter(p => this._seite(p) === seite).map(p => p.id) : [];

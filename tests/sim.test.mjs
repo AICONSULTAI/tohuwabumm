@@ -202,6 +202,10 @@ test('Ausgeschiedene streuen einen Teil ihrer Dinge auf freie Felder', () => {
 });
 
 /* ---------- Torschluss, Rundenende, Geister ---------- */
+test('Torschluss: Wer als Letzter steht, wird im Nachlauf nicht noch erschlagen', () => {
+  const { sim, z, p, i } = arena([[6, 4], [0, 0]]); z.rest = 0; laufe(sim, 5); sim.lassFallen(i(6, 4), FELD.FEST); assert.ok(z.schatten.length);
+  sim.toete(p[1], -1); const l = laufe(sim, sek(3)); assert.ok(sim.vorbei); assert.equal(hat(l, 'faellt').length, 0); assert.ok(p[0].lebt); assert.deepEqual(sim.sieger, [p[0].id]);
+});
 test('Torschluss: Schatten warnt, Block zerquetscht trotz Topfdeckel, Bomben und Dinge weg', () => {
   const { sim, z, p, i } = arena([[4, 4], [12, 8], [12, 0]]); p[0].schild = 1; sim.legeBombe(null, { x: 5, y: 4 }); sim.legeDing(i(6, 4), 1);
   for (const x of [4, 5, 6]) sim.lassFallen(i(x, 4), FELD.FEST); assert.equal(z.schatten.length, 3); laufe(sim, R.schatten - 1); assert.ok(p[0].lebt);
