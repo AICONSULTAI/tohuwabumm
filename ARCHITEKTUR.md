@@ -218,6 +218,8 @@ Im Ereignis `tod` steht als Täter -2 für ein Viech und -3 für Endgegner, Gesc
 export default {
   viech(c, typ, cx, cy, s, q, t)        // Mitte, Feldgröße s, q = das Wesen (r, tat, uhr, hp, max, immun, id), t Sekunden
   boss(c, cx, cy, s, q, t)              // Mitte, bedeckt q.gross × s, darf nach oben überstehen; Taten müssen klar unterscheidbar sein
+  boden(c, cx, cy, s, q, t)             // wahlweise: Bodenanteil des Endgegners (Erdspur, Strahl), über Boden und Zonen, unter Blöcken, Dingen, Bomben und Figuren
+  schatten: false                       // wahlweise: die Bühne malt keinen eigenen Schatten unter den Endgegner
   geschoss(c, typ, cx, cy, s, q, t)
   zone(c, x, y, s, art, u, heiss, t)    // linke obere Ecke; u 0..1 Ankündigung, heiss: jetzt tödlich. Fehlt sie, malt die Bühne eine neutrale
   portraet(c, B, H, t)                  // der Endgegner als Motiv einer Ansichtskarte, füllt B×H
