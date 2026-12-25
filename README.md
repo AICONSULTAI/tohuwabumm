@@ -8,7 +8,8 @@ Bomben legen, wegrennen, wundern: eine Bomben-Arena für bis zu acht Figuren in 
 - beitreten über Link, QR-Code oder vierstelligen Raumcode
 - bis zu vier Leute an einem Gerät: Tastatur zu zweit, dazu Gamepads
 - jeder gegen jeden, zwei Teams oder alle Menschen gegen die Computer
-- drei Stufen: **Klassisch** (Bomben, Blöcke, fertig), **Kurios** (jeder Ort hat seine Macke, Ausgeschiedene spuken weiter), **Irrsinn** (dazu jede Runde eine verrückte Regel)
+- **Die Reise**: eine gemeinsame Geschichte für einen bis vier, acht Kapitel mit je einem Endgegner
+- drei Stufen für einzelne Runden: **Klassisch** (Bomben, Blöcke, fertig), **Kurios** (jeder Ort hat seine Macke, Ausgeschiedene spuken weiter), **Irrsinn** (dazu jede Runde eine verrückte Regel)
 
 | Welt | Wer man dort ist | Macke (ab Kurios) |
 |---|---|---|
@@ -22,6 +23,18 @@ Bomben legen, wegrennen, wundern: eine Bomben-Arena für bis zu acht Figuren in 
 | Schrebergarten-Aufstand | Gartenzwerge | gesprengte Hecken wachsen nach |
 
 Verrückte Regeln: Nebelsuppe, Riesenwumms, Espresso-Runde, Flummi-Runde, Heiße Kartoffel, Spiegelwelt, Bomben mit Beinen, Sperrmüll.
+
+## Die Reise
+
+Ein Brief an alle acht Welten ist unterwegs geplatzt, frankiert war er mit einer Knallerbse. Acht Schnipsel, acht Finder, und keiner rückt seinen freiwillig heraus. Jede Welt ist ein Kapitel aus drei Etappen und einem Endgegner, der auf dem Schnipsel sitzt.
+
+- **Zusammen:** ein bis vier Leute, auf eigenen Geräten oder an einem. Fehlt jemand, kommen auf Wunsch bis zu drei Computer als Begleiter mit. Bomben tun auch den eigenen Leuten weh.
+- **Ziele:** aufräumen (alle Viecher weg), Briefe suchen, den Briefkasten finden und hinein, durchhalten, Endgegner.
+- **Raus und zurück:** Wer erwischt wird, lässt eine Briefmarke liegen. Läuft jemand darüber, sind beide wieder im Spiel. Sind alle raus, kostet das ein Porto, und ohne Porto beginnt die Etappe von vorn.
+- **Siegel:** eins fürs Schaffen, zwei ohne Porto, drei, wenn niemand ausgeschieden ist.
+- **Schwierigkeit:** gemütlich, normal oder happig, jederzeit im Raum zu ändern. Mehr Mitspieler heißt auch mehr Viecher.
+
+Der Stand liegt im Browser der Person, die den Raum eröffnet. Sie kann jede freigespielte Etappe wieder aufrufen, die anderen brauchen nichts mitzubringen.
 
 ## Steuerung
 
@@ -71,6 +84,12 @@ Ganze Partien im Browser mit einem Laptop und zwei Handys (braucht Playwright), 
 
 ```bash
 npm run test:browser
+```
+
+Die Reise zu viert, vom ersten Umschlag bis zum ganzen Brief, mit denselben Schaltern:
+
+```bash
+node tests/browser-reise.mjs
 ```
 
 Eine Welt gezielt ansehen: `werkzeug/musterbogen.html?w=teich` (alles auf einen Blick) und `werkzeug/buehnenprobe.html?welt=teich&n=900` (laufende Partie), Bildschirmfotos davon mit `node werkzeug/knipse.mjs`.

@@ -1,6 +1,8 @@
 /* Die Post: Farben je Welt, Briefmarken, Poststempel. Alles, was aussieht, als käme es aus einem Umschlag. */
 import { WELT, WELTIDS } from './welten.js';
 import { malFigur, malKarte } from './buehne.js';
+import { KAPITEL, EPILOG } from './reise/etappen.js';
+import { REISEBILDER } from './reise/bilder/index.js';
 
 /* grund: Fläche, tinte: Schrift darauf (Kontrast mind. 4,5), zweit: Stempelfarbe/Akzent, knopf + knopftinte: Anhänger */
 export const POST = {
@@ -26,11 +28,14 @@ export const h = (tag, attr = {}, ...kinder) => {
 };
 export const svg = (inhalt, box = '0 0 24 24', klasse = 'zeichen') => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', box); s.setAttribute('class', klasse); s.setAttribute('aria-hidden', 'true'); s.innerHTML = inhalt; return s; };
 const L = (d, w = 2.6) => `<path d="${d}" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="square" stroke-linejoin="miter"/>`;
+const zacken = (n, a, i) => 'M' + Array.from({ length: n * 2 }, (_, k) => { const w = k * Math.PI / n - Math.PI / 2, r = k % 2 ? i : a; return `${(12 + Math.cos(w) * r).toFixed(1)} ${(12 + Math.sin(w) * r).toFixed(1)}`; }).join('L') + 'z';
 export const ZEICHEN = {
   zu: L('M5 5l14 14M19 5L5 19'), links: L('M15 4l-8 8 8 8', 3.2), rechts: L('M9 4l8 8-8 8', 3.2), minus: L('M5 12h14', 3.2), plus: L('M5 12h14M12 5v14', 3.2),
   menue: L('M4 6h16M4 12h16M4 18h16', 3), voll: L('M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5'), wuerfel: L('M4 4h16v16H4z') + '<path d="M7 7h3v3H7zM14 14h3v3h-3zM10.5 10.5h3v3h-3z" fill="currentColor"/>',
   laut: '<path d="M3 9v6h4l6 5V4L7 9z" fill="currentColor"/>' + L('M16.5 8.5v7M20 6v12', 2.4), stumm: '<path d="M3 9v6h4l6 5V4L7 9z" fill="currentColor"/>' + L('M16 9l5 6M21 9l-5 6', 2.4),
   note: '<path d="M9 4l11-2v4L9 8z" fill="currentColor"/>' + L('M9 6v12M20 4v12', 2.2) + '<path d="M3 16h6v5H3zM14 14h6v5h-6z" fill="currentColor"/>', spruch: '<path d="M3 4h18v12h-9l-5 5v-5H3z" fill="currentColor"/>',
+  schloss: '<path d="M4 10.5h16V21H4z" fill="currentColor"/>' + L('M7.5 11V7.5a4.5 4.5 0 0 1 9 0V11', 2.6),
+  siegel: `<path d="${zacken(9, 11.4, 9.7)}" fill="currentColor"/><circle cx="12" cy="12" r="6.1" fill="none" stroke="var(--grund)" stroke-width="1.5"/>`, endgegner: `<path d="${zacken(8, 12, 6.6)}" fill="currentColor"/>`,
   uhr: '<circle cx="12" cy="13" r="8.2" fill="none" stroke="currentColor" stroke-width="2.6"/>' + L('M12 8.5V13l3 2M9 2h6', 2.4),
 };
 export const zeichen = n => svg(ZEICHEN[n]);
@@ -71,3 +76,27 @@ export function reihummotiv(c, t) {
   x.fillStyle = '#14101f'; x.beginPath(); x.moveTo(B * .2, H * .4); x.lineTo(B * .58, H * .4); x.lineTo(B * .58, H * .2); x.lineTo(B * .86, H * .5); x.lineTo(B * .58, H * .8); x.lineTo(B * .58, H * .6); x.lineTo(B * .2, H * .6); x.fill();
 }
 export const weltname = id => (id === 'zufall' ? 'Zufall' : id === 'reihum' ? 'Reihum' : WELT[id]?.name || '');
+
+/* ---------- Die Reise ---------- */
+/* Der Endgegner als Motiv. Bis sein Bild da ist, steht dort die Welt. */
+export const portraet = (nr, klasse) => { const K = KAPITEL[nr], b = REISEBILDER[K.welt]; return b?.portraet ? bild((c, t) => { const x = c.getContext('2d'); x.save(); x.clearRect(0, 0, c.width, c.height); b.portraet(x, c.width, c.height, t); x.restore(); }, '', {}, klasse) : bild('karte', K.welt, {}, klasse); };
+export const SIEGEL = ['', 'Geschafft', 'Ohne Porto', 'Niemand ausgeschieden'];
+export const siegelreihe = n => h('span', { class: 'siegel', role: 'img', 'aria-label': `${n} von 3 Siegeln: ${SIEGEL[n]}`, title: SIEGEL[n] }, [1, 2, 3].map(k => h('i', { class: k <= n ? 'da' : '', stil: `--n:${k}` }, zeichen('siegel'))));
+
+/* Womit alles anfängt: ein geplatzter Umschlag, aus dem acht Schnipsel davonfliegen */
+export function umschlag() {
+  const stern = (n, a, i, s) => 'M' + Array.from({ length: n * 2 }, (_, k) => { const v = Math.sin(k * 12.9 + s) * 43758.5, r = (k % 2 ? i : a) * (.86 + .28 * (v - Math.floor(v))), w = k * Math.PI / n; return `${(Math.cos(w) * r * 1.25).toFixed(1)} ${(Math.sin(w) * r).toFixed(1)}`; }).join('L') + 'z';
+  const fetzchen = Array.from({ length: 8 }, (_, k) => { const w = (k / 8 + .035) * Math.PI * 2, x = 300 + Math.cos(w) * 212, y = 222 + Math.sin(w) * 158; return `<g transform="translate(${x.toFixed(0)} ${y.toFixed(0)}) rotate(${(k * 67) % 80 - 40})"><g class="fetzchen" style="--n:${k};--x:${(-Math.cos(w) * 90).toFixed(0)}px;--y:${(-Math.sin(w) * 70).toFixed(0)}px"><path d="M-37 -15L-20 -19 -4 -14 14 -20 36 -13 33 15 16 12 0 19 -17 13 -35 17z" fill="#fffdf3" stroke="#5d3a22" stroke-width="3.5"/><path d="M-24 -3q6 -8 11 0t11 0 11 0 11 0M-24 7h28" fill="none" stroke="#1b2f86" stroke-width="3" stroke-linecap="round"/></g></g>`; }).join('');
+  const s = h('span', { class: 'umschlag', 'aria-hidden': 'true' }); s.innerHTML = `<svg viewBox="0 0 600 444"><path d="M0 0h600v444H0z" fill="#F2B632"/>${Array.from({ length: 12 }, (_, k) => `<path d="M300 222L${(300 + Math.cos(k * Math.PI / 6 - .12) * 520).toFixed(0)} ${(222 + Math.sin(k * Math.PI / 6 - .12) * 520).toFixed(0)} ${(300 + Math.cos(k * Math.PI / 6 + .12) * 520).toFixed(0)} ${(222 + Math.sin(k * Math.PI / 6 + .12) * 520).toFixed(0)}z" fill="#F9D266"/>`).join('')}
+<g transform="rotate(-5 300 222)"><path d="M122 104h356v240H122z" fill="#E9D3A2" stroke="#14101f" stroke-width="7" stroke-linejoin="round"/><path d="M126 340L274 226M474 340L326 226" stroke="#14101f" stroke-width="4" opacity=".55"/><path d="M122 104L300 250 478 104z" fill="#F4E4BE" stroke="#14101f" stroke-width="7" stroke-linejoin="round"/>
+<g transform="translate(424 150) rotate(9)"><path d="M-33 -39h66v78h-66z" fill="#fff" stroke="#14101f" stroke-width="5" stroke-dasharray="6 5"/><circle cy="5" r="19" fill="#C2203B" stroke="#14101f" stroke-width="5"/><path d="M0 -14q2 -12 13 -11" fill="none" stroke="#14101f" stroke-width="5"/><path d="M-8 2h.1M8 2h.1" stroke="#fff" stroke-width="7" stroke-linecap="round"/><path d="M-7 13q7 -6 14 0" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/></g>
+<text x="142" y="332" font-family="Familjen, sans-serif" font-style="italic" font-weight="700" font-size="24"fill="#1b2f86">An alle acht Welten</text></g>
+<g transform="translate(304 196)"><path d="${stern(13, 97, 58, 1)}" fill="#5d3a22"/><path d="${stern(13, 85, 49, 1)}" fill="#14101f"/><path d="${stern(9, 50, 25, 4)}" fill="#E8382D"/><path d="${stern(9, 30, 14, 4)}" fill="#FFE38A"/></g>${fetzchen}</svg>`; return s;
+}
+
+/* Omas Brief. Ein Riss ist die gemeinsame Kante zweier Schnipsel, darum passen sie am Ende genau aneinander. */
+const RISS = 9, riss = nr => Array.from({ length: 15 }, (_, k) => { const v = Math.sin((nr + 1) * 91.7 + k * 37.3) * 4375.5; return Math.round((v - Math.floor(v)) * RISS * 10) / 10; });
+const fetzen = (nr, letzter) => { const x = k => (k / 14 * 100).toFixed(1) + '%', oben = nr ? riss(nr) : riss(nr).map(() => 0), unten = letzter ? riss(9).map(() => RISS) : riss(nr + 1); return `polygon(${[...oben.map((v, k) => `${x(k)} ${v}px`), ...unten.map((v, k) => `${x(k)} calc(100% - ${RISS - v}px)`).reverse()].join(',')})`; };
+export function schnipselbrief(n, { neu = false, klasse = '' } = {}) {
+  const Z = EPILOG.brief; return h('ol', { class: 'schnipsel ' + klasse + (n >= Z.length ? ' ganz' : ''), 'aria-label': n >= Z.length ? 'Der vollständige Brief' : `${n} von ${Z.length} Schnipseln` }, Z.map((t, i) => { const da = i < n, form = fetzen(i, i === Z.length - 1); return h('li', { class: da ? 'da' + (neu && i === n - 1 ? ' neu' : '') : '', stil: `--n:${i};--w:${[-1.4, 1.1, -.7, 1.6, -1.1, .8, -1.5, 1.2][i % 8]}deg` }, h('span', { class: 'kante', stil: `clip-path:${form}` }, h('span', { class: 'papier', stil: `clip-path:${form}` }, da ? t : h('span', { class: 'nurlesen' }, `Schnipsel ${i + 1} fehlt noch`)))); }));
+}

@@ -5,7 +5,8 @@ import { gastgeben, beitreten } from './sitzung.js';
 import { Buehne } from './buehne.js';
 import { ton } from './ton.js';
 import { eingabe } from './eingabe.js';
-import { speicher } from './speicher.js';
+import { speicher, reisestand, offeneEtappe } from './speicher.js';
+import { JE_KAPITEL, ETAPPEN } from './reise/etappen.js';
 import { Schriftzug } from './schriftzug.js';
 import { maleBilder, farbwelt, ruhig } from './post.js';
 import { Ui, namensvorschlag } from './ui.js';
@@ -17,17 +18,28 @@ const heil = p => ({ name: String(p?.name || '').trim().slice(0, 14) || namensvo
 
 const app = {
   einst: { ...EINST, ...speicher.lies('einst', {}) }, sitzung: null, geraete: ['alle'], titelwelt: WELTIDS[zahl(WELTIDS.length)],
+  modus: ['runden', 'reise'].includes(speicher.lies('modus', '')) ? speicher.lies('modus', '') : speicher.lies('cfg', null) ? 'runden' : 'reise',   // wer zum ersten Mal da ist, sieht die Reise zuerst
   profile: Array.from({ length: MAX_PLAETZE }, (_, i) => heil((speicher.lies('profile', []) || [])[i])),
 
   setzeProfil(platz, teil) { Object.assign(this.profile[platz], teil); speicher.setze('profile', this.profile); if (this.sitzung) this.sitzung.befehl('profil', platz, teil); else if (platz === 0) this.gewaehlt = true; },
   merkeEinst() { speicher.setze('einst', this.einst); const e = this.einst; ton.laut({ effekte: e.effekte, musik: e.musikAn ? e.musik : 0 }); raender(); },
   brumm(m) { if (this.einst.vibration && eingabe.zuletzt === 'finger') try { navigator.vibrate?.(m); } catch { /* egal */ } },
   befehl(...a) { this.sitzung?.befehl(...a); },
-  cfg(teil) { const s = this.sitzung; if (!s?.istGastgeber) return; s.befehl('cfg', teil); speicher.setze('cfg', { ...s.lobby.cfg }); },
+  cfg(teil) {
+    const s = this.sitzung; if (!s?.istGastgeber) return; s.befehl('cfg', teil); const c = s.lobby.cfg;
+    if (c.modus === 'reise') reisestand.setze({ staerke: c.staerke, begleiter: c.begleiter }); else speicher.setze('cfg', { ...c });   // die beiden Spielarten merken sich ihre Einstellungen getrennt
+  },
+  rundenCfg() { const c = { ...CFG, ...speicher.lies('cfg', STUFEN.klassisch) }; if (c.modus === 'reise') c.modus = CFG.modus; return c; },
+  reiseCfg() { const r = reisestand.lies(); return { modus: 'reise', etappe: offeneEtappe(r.siegel), ...r }; },
+  merkeModus(m) { this.modus = m; speicher.setze('modus', m); },
+  setzeModus(m) { const s = this.sitzung; if (!s?.istGastgeber || s.lobby.phase !== 'lobby') return; this.merkeModus(m); s.befehl('cfg', m === 'reise' ? this.reiseCfg() : this.rundenCfg()); },
+  waehleKapitel(k) { const von = k * JE_KAPITEL, offen = offeneEtappe(reisestand.lies().siegel); this.cfg({ etappe: offen >= von && offen < von + JE_KAPITEL ? offen : von }); },
+  /* Liest bei jedem Ereignis mit, damit auch zählt, was im verdeckten Fenster geschafft wird */
+  merkeReise([art, nr, ja, siegel]) { if (art === 'etappe' && ja && this.sitzung?.istGastgeber) this.sitzung.befehl('cfg', { siegel: reisestand.geschafft(nr, siegel) }); },
 
   async eroeffne(online) {
     if (this.dabei) return; this.dabei = true; if (online) ui.beschaeftigt(true, 'Der Raum wird aufgeschlossen …');
-    try { this.beginne(await gastgeben({ plaetze: [this.profile[0]], cfg: { ...CFG, ...speicher.lies('cfg', STUFEN.klassisch) }, online })); } catch (e) { ui.zettel(e.message || 'Der Raum klemmt. Versuch es noch einmal.', 7000); } finally { this.dabei = false; ui.beschaeftigt(false, ''); }
+    try { this.beginne(await gastgeben({ plaetze: [this.profile[0]], cfg: { ...this.rundenCfg(), ...(this.modus === 'reise' ? this.reiseCfg() : {}) }, online })); } catch (e) { ui.zettel(e.message || 'Der Raum klemmt. Versuch es noch einmal.', 7000); } finally { this.dabei = false; ui.beschaeftigt(false, ''); }
   },
   async trittBei(code) {
     if (this.dabei) return; this.dabei = true; ui.beschaeftigt(true, `Suche Raum ${code} …`); let fehler = '';
@@ -53,7 +65,7 @@ const app = {
   starte() { this.befehl('start'); ton.klick(); },
   verlassen() {
     const s = this.sitzung; if (!s) return; const raus = () => { this.schluss(); }, mitten = !['lobby', 'sieger'].includes(s.lobby.phase), andere = s.code && s.istGastgeber && s.lobby.spieler.some(p => p.ki < 0 && !s.ids.includes(p.id));
-    if (andere) ui.frage('Wirklich weg?', 'Der Raum gehört dir. Gehst du, ist für alle Schluss.', 'Raum schließen', raus, 'Dableiben'); else if (mitten) { if (!s.code) this.befehl('pause', true); ui.frage('Wirklich weg?', s.code ? 'Die anderen spielen ohne dich weiter. Deine Figur übernimmt ein Computer.' : 'Diese Partie ist dann verloren.', 'Verlassen', raus, 'Dableiben', () => { if (!s.code && this.sitzung === s) s.befehl('pause', false); }); } else raus();
+    if (andere) ui.frage('Wirklich weg?', 'Der Raum gehört dir. Gehst du, ist für alle Schluss.', 'Raum schließen', raus, 'Dableiben'); else if (mitten) { if (!s.code) this.befehl('pause', true); ui.frage('Wirklich weg?', s.code ? 'Die anderen spielen ohne dich weiter. Deine Figur übernimmt ein Computer.' : s.lobby.cfg.modus === 'reise' ? 'Geschaffte Etappen bleiben geschafft. Diese hier fängt beim nächsten Mal von vorn an.' : 'Diese Partie ist dann verloren.', 'Verlassen', raus, 'Dableiben', () => { if (!s.code && this.sitzung === s) s.befehl('pause', false); }); } else raus();
   },
   schluss(text) { const s = this.sitzung; this.sitzung = null; s?.schliessen(); this.adresse(); ui.zu(); $('#name').value = this.profile[0].name; ui.zeige('titel'); ui.titelfigur.zeig(); wach(false); if (text) ui.zettel(text, 9000); },
   vollbild() { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }).then(() => screen.orientation?.lock?.('landscape')).catch(() => {}); },
@@ -86,13 +98,16 @@ let sperre = null; async function wach(ja) { try { if (ja && !sperre && !documen
 const leer = [];
 function takt(dt) {
   const s = app.sitzung; if (!s) return; leer.length = 0; for (let k = 0; k < s.ids.length; k++) leer.push(eingabe.lies(k)); s.tick(dt, leer);
-  const z = s.bild(); for (const ev of s.ereignisse()) { if (z && !document.hidden) buehne.ereignis(ev, z); ton.ereignis(ev, z, s.ids); ui.ereignis(ev, z, s.ids); } ton.horch?.(z, s.ids);
+  const z = s.bild(); for (const ev of s.ereignisse()) { app.merkeReise(ev); if (z && !document.hidden) buehne.ereignis(ev, z); ton.ereignis(ev, z, s.ids); ui.ereignis(ev, z, s.ids); } ton.horch?.(z, s.ids);
   if (s.fehler) { const t = s.fehler; app.schluss(t); }
 }
 function phasen() {
   const s = app.sitzung; if (!s) { ton.musik('titel'); return; } const l = s.lobby, p = l.phase;
-  if (p !== app.phase || l.runde !== app.runde) { const neu = p !== app.phase, ausRaum = app.phase === 'lobby' || app.phase === 'sieger'; app.phase = p; app.runde = l.runde; bremse.neu(); if (p === 'lobby') { ui.zu(); ui.zeige('raum'); app.sig = ''; wach(false); } else if (p === 'sieger') { clearTimeout(app.tg); ui.zu(); ui.telegramm(s); } else { if (ausRaum) ui.zu(); if (p === 'start') { ui.neueRunde(); buehne.setzeWelt(l.welt); if (neu) document.activeElement?.blur(); } ui.zeige('spiel'); raender(); wach(true); } }
-  ton.musik(p === 'lobby' ? 'titel' : p === 'sieger' ? 'sieger' : l.welt);
+  if (l.reise) app.etappe = l.reise.nr;
+  if (p !== app.phase || l.runde !== app.runde) { const neu = p !== app.phase, ausRaum = app.phase === 'lobby' || app.phase === 'sieger'; app.phase = p; app.runde = l.runde; bremse.neu(); if (p === 'lobby') { ui.zu(); ui.zeige('raum'); app.sig = ''; wach(false); if (s.istGastgeber && l.cfg.modus === 'reise' && app.etappe >= 0) app.cfg({ etappe: Math.min(app.etappe, offeneEtappe(l.cfg.siegel)) }); app.etappe = -1; }
+    else if (p === 'post') { if (ausRaum) ui.zu(); ui.zeige('postkarte'); wach(true); } else if (p === 'sieger') { clearTimeout(app.tg); ui.zu(); ui.telegramm(s); } else { if (ausRaum) ui.zu(); if (p === 'start') { ui.neueRunde(); buehne.setzeWelt(l.welt); if (neu) document.activeElement?.blur(); } ui.zeige('spiel'); raender(); wach(true); } }
+  const E = l.cfg.modus === 'reise' && ETAPPEN[l.reise?.nr];
+  ton.musik(p === 'lobby' ? (l.cfg.modus === 'reise' ? 'reise' : 'titel') : p === 'sieger' ? 'sieger' : p === 'post' ? 'reise' : E?.ziel === 'boss' ? (E.nr === ETAPPEN.length - 1 ? 'finale' : 'boss') : l.welt);
 }
 /* Kommt ein Gerät im Spiel nicht mit, malt die Bühne für den Rest dieser Sitzung sparsam. Nur in diese Richtung und nur einmal:
    Zurückschalten würde pendeln, und bei fest 30 Bildern je Sekunde (Stromsparmodus) ändert es ohnehin nichts. */
@@ -108,7 +123,7 @@ let alt = performance.now(), T = 0;
 function bild(jetzt) {
   requestAnimationFrame(bild); const ms = jetzt - alt, dt = Math.min(0.1, Math.max(0, ms / 1000)); alt = jetzt; bremse.miss(jetzt, ms); T += dt;
   if (ui.schirm !== 'spiel') eingabe.lies(0); takt(dt); phasen(); const s = app.sitzung;
-  if (ui.schirm === 'titel') schriftzug.zeichne(dt); else if (ui.schirm === 'raum') ui.raumTakt(); else if (ui.schirm === 'spiel') { const z = s?.bild(); if (z) { buehne.zeichne(z, s.lobby, { ids: s.ids, dt, einst: { wackeln: app.einst.wackeln && !ruhig.matches, sparsam: sparsam() } }); ui.spielTakt(z); } }
+  if (ui.schirm === 'titel') schriftzug.zeichne(dt); else if (ui.schirm === 'raum') ui.raumTakt(); else if (ui.schirm === 'postkarte') ui.postTakt(); else if (ui.schirm === 'spiel') { const z = s?.bild(); if (z) { buehne.zeichne(z, s.lobby, { ids: s.ids, dt, einst: { wackeln: app.einst.wackeln && !ruhig.matches, sparsam: sparsam() } }); ui.spielTakt(z); } }
   maleBilder(T);
 }
 /* Verdeckte Fenster bekommen keine Bilder mehr. Ein Gastgeber muss trotzdem weiterrechnen, das übernimmt so lange ein Wecker im Hintergrund. */

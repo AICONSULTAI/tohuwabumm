@@ -5,7 +5,7 @@
 <title>Tohuwabumm</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#3DBE7B">
-<meta name="description" content="Bomben legen, wegrennen, wundern: ein Arena-Spiel für ein bis acht Figuren in acht unmöglichen Welten. Im Browser, auf Handy und Laptop.">
+<meta name="description" content="Bomben legen, wegrennen, wundern: ein Arena-Spiel für ein bis acht Figuren in acht unmöglichen Welten, dazu eine gemeinsame Reise für bis zu vier. Im Browser, auf Handy und Laptop.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Tohuwabumm">
 <meta property="og:locale" content="de_DE">
@@ -26,44 +26,53 @@
 <link rel="manifest" href="app.webmanifest">
 <link rel="preload" href="css/schriften/gasoek-one.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="css/schriften.css?v=ddbdf9bb">
-<link rel="stylesheet" href="css/stil.css?v=10b2685f">
+<link rel="stylesheet" href="css/stil.css?v=08a0a03b">
 <!-- importmap:anfang -->
 <script type="importmap">
 {
  "imports": {
   "./js/bewegung.js": "./js/bewegung.js?v=56c4ea17",
-  "./js/buehne.js": "./js/buehne.js?v=f9f2c1fd",
-  "./js/dingbilder.js": "./js/dingbilder.js?v=da3dc204",
-  "./js/effekte.js": "./js/effekte.js?v=28296f05",
+  "./js/buehne.js": "./js/buehne.js?v=31b76122",
+  "./js/dingbilder.js": "./js/dingbilder.js?v=9e78165c",
+  "./js/effekte.js": "./js/effekte.js?v=6c7e50f4",
   "./js/eigenheiten.js": "./js/eigenheiten.js?v=5975b259",
   "./js/eingabe.js": "./js/eingabe.js?v=3fd62724",
   "./js/huete.js": "./js/huete.js?v=244c1cb7",
   "./js/karten.js": "./js/karten.js?v=e3c79535",
-  "./js/ki.js": "./js/ki.js?v=a1c590fa",
-  "./js/konfig.js": "./js/konfig.js?v=ce8aa086",
-  "./js/lieder.js": "./js/lieder.js?v=b07be4eb",
-  "./js/match.js": "./js/match.js?v=03077f04",
-  "./js/netz.js": "./js/netz.js?v=7c949c4f",
-  "./js/post.js": "./js/post.js?v=368257b7",
+  "./js/ki.js": "./js/ki.js?v=72598c93",
+  "./js/konfig.js": "./js/konfig.js?v=b2b5a4d6",
+  "./js/lieder.js": "./js/lieder.js?v=0d059093",
+  "./js/match.js": "./js/match.js?v=0c446052",
+  "./js/netz.js": "./js/netz.js?v=c8edf938",
+  "./js/post.js": "./js/post.js?v=49a0da99",
   "./js/qr.js": "./js/qr.js?v=6de268fe",
   "./js/regeln.js": "./js/regeln.js?v=d796e455",
-  "./js/reise/ablauf.js": "./js/reise/ablauf.js?v=96991db4",
+  "./js/reise/ablauf.js": "./js/reise/ablauf.js?v=0914c187",
+  "./js/reise/bilder/finanzamt.js": "./js/reise/bilder/finanzamt.js?v=73f559d7",
+  "./js/reise/bilder/freibad.js": "./js/reise/bilder/freibad.js?v=cc19d926",
+  "./js/reise/bilder/index.js": "./js/reise/bilder/index.js?v=ca665d56",
+  "./js/reise/bilder/kuehlschrank.js": "./js/reise/bilder/kuehlschrank.js?v=3fb0c313",
+  "./js/reise/bilder/mond.js": "./js/reise/bilder/mond.js?v=9dc5840f",
+  "./js/reise/bilder/schrebergarten.js": "./js/reise/bilder/schrebergarten.js?v=947ebf51",
+  "./js/reise/bilder/teich.js": "./js/reise/bilder/teich.js?v=c9a1c7f9",
+  "./js/reise/bilder/waschsalon.js": "./js/reise/bilder/waschsalon.js?v=c32a7626",
+  "./js/reise/bilder/wohnzimmer.js": "./js/reise/bilder/wohnzimmer.js?v=9f936d5c",
   "./js/reise/etappen.js": "./js/reise/etappen.js?v=0043d8c0",
-  "./js/reise/kapitel/finanzamt.js": "./js/reise/kapitel/finanzamt.js?v=3e8c067b",
-  "./js/reise/kapitel/freibad.js": "./js/reise/kapitel/freibad.js?v=20b120f9",
-  "./js/reise/kapitel/kuehlschrank.js": "./js/reise/kapitel/kuehlschrank.js?v=ec9b5867",
-  "./js/reise/kapitel/mond.js": "./js/reise/kapitel/mond.js?v=dc359cac",
-  "./js/reise/kapitel/schrebergarten.js": "./js/reise/kapitel/schrebergarten.js?v=feaf0b73",
-  "./js/reise/kapitel/teich.js": "./js/reise/kapitel/teich.js?v=98efefdf",
-  "./js/reise/kapitel/waschsalon.js": "./js/reise/kapitel/waschsalon.js?v=484f6961",
-  "./js/reise/kapitel/wohnzimmer.js": "./js/reise/kapitel/wohnzimmer.js?v=f4e49cdf",
+  "./js/reise/kapitel/finanzamt.js": "./js/reise/kapitel/finanzamt.js?v=ab5fc80a",
+  "./js/reise/kapitel/freibad.js": "./js/reise/kapitel/freibad.js?v=b565a17e",
+  "./js/reise/kapitel/kuehlschrank.js": "./js/reise/kapitel/kuehlschrank.js?v=7ef86a94",
+  "./js/reise/kapitel/mond.js": "./js/reise/kapitel/mond.js?v=04775def",
+  "./js/reise/kapitel/schrebergarten.js": "./js/reise/kapitel/schrebergarten.js?v=b1677045",
+  "./js/reise/kapitel/teich.js": "./js/reise/kapitel/teich.js?v=14dd5432",
+  "./js/reise/kapitel/waschsalon.js": "./js/reise/kapitel/waschsalon.js?v=d43935e4",
+  "./js/reise/kapitel/wohnzimmer.js": "./js/reise/kapitel/wohnzimmer.js?v=869ad018",
   "./js/reise/viecher.js": "./js/reise/viecher.js?v=846fc173",
   "./js/schriftzug.js": "./js/schriftzug.js?v=191302da",
   "./js/sim.js": "./js/sim.js?v=2ff12033",
-  "./js/sitzung.js": "./js/sitzung.js?v=ed2f45bd",
-  "./js/speicher.js": "./js/speicher.js?v=7696adbf",
-  "./js/ton.js": "./js/ton.js?v=664b8dff",
-  "./js/ui.js": "./js/ui.js?v=fd587c56",
+  "./js/sitzung.js": "./js/sitzung.js?v=857d48e3",
+  "./js/speicher.js": "./js/speicher.js?v=634617a4",
+  "./js/ton.js": "./js/ton.js?v=77cdb870",
+  "./js/ui.js": "./js/ui.js?v=63dffe50",
   "./js/welten.js": "./js/welten.js?v=e1915b0a",
   "./js/welten/finanzamt.js": "./js/welten/finanzamt.js?v=aaf31d58",
   "./js/welten/freibad.js": "./js/welten/freibad.js?v=589828d0",
@@ -78,38 +87,47 @@
 }
 </script>
 <link rel="modulepreload" href="js/bewegung.js?v=56c4ea17">
-<link rel="modulepreload" href="js/buehne.js?v=f9f2c1fd">
-<link rel="modulepreload" href="js/dingbilder.js?v=da3dc204">
-<link rel="modulepreload" href="js/effekte.js?v=28296f05">
+<link rel="modulepreload" href="js/buehne.js?v=31b76122">
+<link rel="modulepreload" href="js/dingbilder.js?v=9e78165c">
+<link rel="modulepreload" href="js/effekte.js?v=6c7e50f4">
 <link rel="modulepreload" href="js/eigenheiten.js?v=5975b259">
 <link rel="modulepreload" href="js/eingabe.js?v=3fd62724">
 <link rel="modulepreload" href="js/huete.js?v=244c1cb7">
 <link rel="modulepreload" href="js/karten.js?v=e3c79535">
-<link rel="modulepreload" href="js/ki.js?v=a1c590fa">
-<link rel="modulepreload" href="js/konfig.js?v=ce8aa086">
-<link rel="modulepreload" href="js/lieder.js?v=b07be4eb">
-<link rel="modulepreload" href="js/match.js?v=03077f04">
-<link rel="modulepreload" href="js/netz.js?v=7c949c4f">
-<link rel="modulepreload" href="js/post.js?v=368257b7">
+<link rel="modulepreload" href="js/ki.js?v=72598c93">
+<link rel="modulepreload" href="js/konfig.js?v=b2b5a4d6">
+<link rel="modulepreload" href="js/lieder.js?v=0d059093">
+<link rel="modulepreload" href="js/match.js?v=0c446052">
+<link rel="modulepreload" href="js/netz.js?v=c8edf938">
+<link rel="modulepreload" href="js/post.js?v=49a0da99">
 <link rel="modulepreload" href="js/qr.js?v=6de268fe">
 <link rel="modulepreload" href="js/regeln.js?v=d796e455">
-<link rel="modulepreload" href="js/reise/ablauf.js?v=96991db4">
+<link rel="modulepreload" href="js/reise/ablauf.js?v=0914c187">
+<link rel="modulepreload" href="js/reise/bilder/finanzamt.js?v=73f559d7">
+<link rel="modulepreload" href="js/reise/bilder/freibad.js?v=cc19d926">
+<link rel="modulepreload" href="js/reise/bilder/index.js?v=ca665d56">
+<link rel="modulepreload" href="js/reise/bilder/kuehlschrank.js?v=3fb0c313">
+<link rel="modulepreload" href="js/reise/bilder/mond.js?v=9dc5840f">
+<link rel="modulepreload" href="js/reise/bilder/schrebergarten.js?v=947ebf51">
+<link rel="modulepreload" href="js/reise/bilder/teich.js?v=c9a1c7f9">
+<link rel="modulepreload" href="js/reise/bilder/waschsalon.js?v=c32a7626">
+<link rel="modulepreload" href="js/reise/bilder/wohnzimmer.js?v=9f936d5c">
 <link rel="modulepreload" href="js/reise/etappen.js?v=0043d8c0">
-<link rel="modulepreload" href="js/reise/kapitel/finanzamt.js?v=3e8c067b">
-<link rel="modulepreload" href="js/reise/kapitel/freibad.js?v=20b120f9">
-<link rel="modulepreload" href="js/reise/kapitel/kuehlschrank.js?v=ec9b5867">
-<link rel="modulepreload" href="js/reise/kapitel/mond.js?v=dc359cac">
-<link rel="modulepreload" href="js/reise/kapitel/schrebergarten.js?v=feaf0b73">
-<link rel="modulepreload" href="js/reise/kapitel/teich.js?v=98efefdf">
-<link rel="modulepreload" href="js/reise/kapitel/waschsalon.js?v=484f6961">
-<link rel="modulepreload" href="js/reise/kapitel/wohnzimmer.js?v=f4e49cdf">
+<link rel="modulepreload" href="js/reise/kapitel/finanzamt.js?v=ab5fc80a">
+<link rel="modulepreload" href="js/reise/kapitel/freibad.js?v=b565a17e">
+<link rel="modulepreload" href="js/reise/kapitel/kuehlschrank.js?v=7ef86a94">
+<link rel="modulepreload" href="js/reise/kapitel/mond.js?v=04775def">
+<link rel="modulepreload" href="js/reise/kapitel/schrebergarten.js?v=b1677045">
+<link rel="modulepreload" href="js/reise/kapitel/teich.js?v=14dd5432">
+<link rel="modulepreload" href="js/reise/kapitel/waschsalon.js?v=d43935e4">
+<link rel="modulepreload" href="js/reise/kapitel/wohnzimmer.js?v=869ad018">
 <link rel="modulepreload" href="js/reise/viecher.js?v=846fc173">
 <link rel="modulepreload" href="js/schriftzug.js?v=191302da">
 <link rel="modulepreload" href="js/sim.js?v=2ff12033">
-<link rel="modulepreload" href="js/sitzung.js?v=ed2f45bd">
-<link rel="modulepreload" href="js/speicher.js?v=7696adbf">
-<link rel="modulepreload" href="js/ton.js?v=664b8dff">
-<link rel="modulepreload" href="js/ui.js?v=fd587c56">
+<link rel="modulepreload" href="js/sitzung.js?v=857d48e3">
+<link rel="modulepreload" href="js/speicher.js?v=634617a4">
+<link rel="modulepreload" href="js/ton.js?v=77cdb870">
+<link rel="modulepreload" href="js/ui.js?v=63dffe50">
 <link rel="modulepreload" href="js/welten.js?v=e1915b0a">
 <link rel="modulepreload" href="js/welten/finanzamt.js?v=aaf31d58">
 <link rel="modulepreload" href="js/welten/freibad.js?v=589828d0">
@@ -121,7 +139,7 @@
 <link rel="modulepreload" href="js/welten/waschsalon.js?v=d6afe6d8">
 <link rel="modulepreload" href="js/welten/wohnzimmer.js?v=6e3ee417">
 <!-- importmap:ende -->
-<script type="module" src="js/main.js?v=9d924c7e"></script>
+<script type="module" src="js/main.js?v=3ccbf52b"></script>
 </head>
 <body data-schirm="titel">
 <canvas id="arena" aria-label="Spielfeld"></canvas>
@@ -138,6 +156,7 @@
       <div class="zeile"><span class="beschriftung" id="farbname">Farbe</span><div id="titelfarben" class="farben" role="radiogroup" aria-label="Farbe"></div></div>
     </div>
     <div class="abfahrt">
+      <div id="titelmodus" class="modus"></div>
       <button type="button" id="allein" class="anhaenger gross">Allein loslegen</button>
       <button type="button" id="eroeffnen" class="anhaenger">Raum eröffnen</button>
       <form id="mitspielen"><label for="code">Raumcode</label><input id="code" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD" enterkeyhint="go"><button class="anhaenger">Mitspielen</button></form>
@@ -152,6 +171,7 @@
   <div id="flaeche"></div>
   <div id="punktestand"></div>
   <div id="uhr" role="timer" aria-label="Restzeit"></div>
+  <div id="auftrag" hidden></div>
   <div id="ausruestung" aria-label="Deine Ausrüstung"></div>
   <div id="spielknoepfe"></div>
   <div id="finger" aria-hidden="true">
@@ -164,6 +184,7 @@
   <div id="sprueche" hidden></div>
 </section>
 <section id="telegramm" class="schirm post" hidden aria-label="Ergebnis"></section>
+<main id="postkarte" class="schirm post" hidden aria-label="Ansichtskarte"></main>
 
 <dialog id="blatt"></dialog>
 <p id="zettel" role="alert" hidden></p>
