@@ -287,25 +287,38 @@ function regelschild(c) {
   zug(c, 'M-84 6V-60M84 6V-60', FERN, 15); zug(c, 'M-84 6V-60M84 6V-60', '#F8EED6', 7); voll(c, 'M-132-206H150V-28H-118Z', 'rgba(40,60,70,.22)'); kasten(c, eck(-140, -216, 280, 178, 9), '#FFF8E6', 8); voll(c, eck(-134, -210, 268, 38, 5), '#3E86A4'); wort(c, 'BADEORDNUNG', 0, -190, 27, '#FFF8E6');
   ['Nass werden nur im Wasser.', 'Quietschen ab 22 Uhr leiser.', 'Handtuch schlägt Gesetzbuch.', 'Springen: ja. Landen: nein.'].forEach((z, k) => { wort(c, k + 1 + '', -119, -152 + k * 29, 21, '#D9654E'); wort(c, z, -102, -152 + k * 29, 14.8, FERN, '700', 'left'); });
 }
+function reklame(c) {                                                           // Flieger mit Banner, nur hochkant zu sehen
+  zug(c, 'M-170 2L-196-26V32L-170 6M196 0H262', FERN, 5); const F = 'M-170-30Q-90-44 10-28T196-30V32Q110 46 10 32T-170 32Z'; kasten(c, F, CREME, 7); wort(c, 'HEUTE: WASSER', 12, 3, 38, ROT);
+  kasten(c, 'M262-6L286-14L380-22Q412-20 416 0Q412 18 380 18L290 10Z', ROT, 7); kasten(c, 'M262-6L254-42L276-42L294-12Z', CREME, 6); kasten(c, 'M318-2H372L352 40H322Z', CREME, 6); kasten(c, 'M340-20Q352-42 376-22Z', '#CFE6E2', 5); zug(c, 'M424-30V30', FERN, 6);
+}
+function planschbecken(c) {
+  voll(c, oval(16, 18, 350, 172), 'rgba(40,60,70,.24)'); kasten(c, oval(0, 0, 350, 168), '#F2E6C9', 9); kasten(c, oval(0, 4, 304, 136), '#9DCCCF', 6); zug(c, oval(0, 10, 250, 100), 'rgba(236,248,238,.55)', 5); zug(c, oval(20, 14, 150, 54), 'rgba(236,248,238,.45)', 5); wort(c, '0,08 m', 0, -152, 22, 'rgba(62,118,146,.75)');
+  hin(c, -110, 10, () => { kasten(c, oval(0, 0, 62, 44), ROT, 7); voll(c, 'M-20-42A62 44 0 0 1 20-42L10-20A34 22 0 0 0-10-20ZM-20 42A62 44 0 0 0 20 42L10 20A34 22 0 0 1-10 20ZM-61-8L-61 8L-32 5L-32-5ZM61-8L61 8L32 5L32-5Z', CREME); kasten(c, oval(0, 0, 32, 20), '#9DCCCF', 5); });
+  hin(c, 130, 30, () => { kasten(c, 'M-44 0H48L34 24H-32Z', GELB, 6); zug(c, 'M0 0V-62', FERN, 6); kasten(c, 'M4-60L40-10H4Z', CREME, 5); });
+}
 function kabinen(c, n) {
   voll(c, `M-6 4H${n * 74 + 8}L${n * 74 + 34} 22H20Z`, 'rgba(40,60,70,.24)');
   for (let k = 0; k < n; k++) { const f = ['#D9654E', '#4E9DB2', '#E2B04A', '#9C7CA8'][k % 4], x = k * 74; kasten(c, `M${x} 4V-128L${x + 37}-164L${x + 74}-128V4Z`, '#FFF3DC'); for (let i = 0; i < 4; i++) voll(c, eck(x + 4 + i * 19, -124, 9.5, 126), f); kasten(c, eck(x + 17, -96, 40, 100, 3), '#F0DDB6', 5); kasten(c, oval(x + 37, -70, 8, 11), f, 4); voll(c, oval(x + 49, -42, 3), FERN); kasten(c, `M${x - 5}-124L${x + 37}-166L${x + 79}-124L${x + 74}-116L${x + 37}-151L${x}-116Z`, f, 5); }
 }
 const TAPSEN = 'M0 8C-3 2-6-6-14-15L-6-14L0-22L6-14L14-15C6-6 3 2 0 8Z', ROT = '#D9654E', GELB = '#E2B04A', PETROL = '#4E9DB2', CREME = '#FFF3DC';
 function rand(c, x0, y0, w, h, s) {
-  auf(c, x0, y0, s); const W = w * 100, H = h * 100, X = -900, Y = -900, B = W + 1800, T = H + 1800;
+  auf(c, x0, y0, s); const W = w * 100, H = h * 100, X = -1500, Y = -2900, B = W + 3000, T = H + 5800;       // hochkant sieht man bis 26 Felder weit
+  const M = c.getTransform(), oben = -M.f / M.d - 60, unten = (c.canvas.height - M.f) / M.d + 60, links = -M.e / M.a - 60, rechts = (c.canvas.width - M.e) / M.a + 60;   // was die Leinwand nicht zeigt, wird nicht gemalt
+  const da = (x, y) => x > links - 400 && x < rechts + 200 && y > oben - 100 && y < unten + 300;
   let g = c.createLinearGradient(0, -440, 0, H + 900); g.addColorStop(0, '#CFCF97'); g.addColorStop(.35, '#B4C68A'); g.addColorStop(.75, '#9DB981'); g.addColorStop(1, '#7E9C6C'); c.fillStyle = g; c.fillRect(X, Y, B, T);
-  for (let k = 0; k < 9; k++) { c.fillStyle = k % 2 ? 'rgba(255,248,200,.13)' : 'rgba(70,120,90,.1)'; c.fillRect(X + k * B / 9, -430, B / 9, T); }
+  for (let k = 0; k < B / 345; k++) { c.fillStyle = k % 2 ? 'rgba(255,248,200,.13)' : 'rgba(70,120,90,.1)'; c.fillRect(X + k * 345, -430, 345, H + 3330); }
   c.fillStyle = 'rgba(64,112,92,.3)';                                          // Raster über der Wiese, unten dichter
-  for (let y = -420, j = 0; y < H + 900; y += 14, j++) { c.beginPath(); const r = 1.6 + 2.2 * Math.max(0, (y + 300) / (H + 1200)); for (let x = X + (j % 2) * 14; x < X + B; x += 28) { if (x > -90 && x < W + 90 && y > -90 && y < H + 90) continue; c.moveTo(x + r, y); c.arc(x, y, r, 0, 7); } c.fill(); }
+  for (let y = -420, j = 0; y < H + 2900; y += 14, j++) { if (y < oben || y > unten) continue; c.beginPath(); const r = 1.6 + 2.2 * Math.min(1, Math.max(0, (y + 300) / (H + 1200))); for (let x = X + (j % 2) * 14; x < X + B; x += 28) { if (x > -90 && x < W + 90 && y > -90 && y < H + 90) continue; c.moveTo(x + r, y); c.arc(x, y, r, 0, 7); } c.fill(); }
   /* Himmel wie mit der Spritzpistole */
-  g = c.createLinearGradient(0, -900, 0, -470); g.addColorStop(0, '#4F9DB6'); g.addColorStop(.5, '#A9D3C9'); g.addColorStop(.82, '#F7DDAA'); g.addColorStop(1, '#F3B48E'); c.fillStyle = g; c.fillRect(X, Y, B, 440);
-  c.fillStyle = 'rgba(255,248,226,.5)'; for (let k = 0; k < 9; k++) { c.beginPath(); c.ellipse(X + zuf(k, 1) * B, -830 + zuf(k, 2) * 220, 120 + zuf(k, 3) * 150, 9 + zuf(k, 4) * 12, 0, 0, 7); c.fill(); }
+  g = c.createLinearGradient(0, -2900, 0, -470); g.addColorStop(0, '#2C7497'); g.addColorStop(.76, '#4F9DB6'); g.addColorStop(.9, '#A9D3C9'); g.addColorStop(.965, '#F7DDAA'); g.addColorStop(1, '#F3B48E'); c.fillStyle = g; c.fillRect(X, Y, B, 2440);
+  c.fillStyle = 'rgba(255,240,205,.16)'; for (let y = -2890, j = 0; y < -900; y += 20, j++) { if (y < oben || y > unten) continue; c.beginPath(); const r = 2 + 5 * (y + 2900) / 2000; for (let x = X + (j % 2) * 20; x < X + B; x += 40) { c.moveTo(x + r, y); c.arc(x, y, r, 0, 7); } c.fill(); }
+  c.fillStyle = 'rgba(255,248,226,.5)'; for (let k = 0; k < 34; k++) { c.beginPath(); c.ellipse(X + zuf(k, 1) * B, k < 14 ? -830 + zuf(k, 2) * 220 : -2800 + zuf(k, 2) * 1900, 120 + zuf(k, 3) * 150, 9 + zuf(k, 4) * 12, 0, 0, 7); c.fill(); }
+  hin(c, W * .5 - 60, -800, reklame);
   c.fillStyle = '#A9A9B8'; c.beginPath(); c.moveTo(X, -440); for (let x = 0; x <= B; x += 60) c.lineTo(X + x, -510 - 34 * Math.sin(x * .0041) - 22 * Math.sin(x * .0127 + 2)); c.lineTo(X + B, -440); c.fill();
   for (let k = 0; k < B / 105; k++) hin(c, X + k * 105 + zuf(k, 7) * 40, -418 + zuf(k, 8) * 26, baum, .75 + zuf(k, 9) * .35);
   /* Gänseblümchen und Halme */
   c.strokeStyle = 'rgba(66,110,84,.6)'; c.lineWidth = 3;
-  for (let k = 0; k < 230; k++) { const x = X + zuf(k, 11) * B | 0, y = -390 + zuf(k, 12) * (H + 1250) | 0; if (x > -120 && x < W + 120 && y > -120 && y < H + 120) continue; c.beginPath(); if (k % 3) { c.moveTo(x, y); c.lineTo(x - 6, y - 13); c.moveTo(x, y); c.lineTo(x + 1, y - 17); c.moveTo(x, y); c.lineTo(x + 8, y - 12); c.stroke(); } else { c.arc(x, y, 5.5, 0, 7); c.fillStyle = '#FFFBEA'; c.fill(); c.beginPath(); c.arc(x, y, 2, 0, 7); c.fillStyle = '#EDB53E'; c.fill(); } }
+  for (let k = 0; k < 900; k++) { const x = X + zuf(k, 11) * B | 0, y = -390 + zuf(k, 12) * (H + 3290) | 0; if (!da(x, y)) continue; if (x > -120 && x < W + 120 && y > -120 && y < H + 120) continue; c.beginPath(); if (k % 3) { c.moveTo(x, y); c.lineTo(x - 6, y - 13); c.moveTo(x, y); c.lineTo(x + 1, y - 17); c.moveTo(x, y); c.lineTo(x + 8, y - 12); c.stroke(); } else { c.arc(x, y, 5.5, 0, 7); c.fillStyle = '#FFFBEA'; c.fill(); c.beginPath(); c.arc(x, y, 2, 0, 7); c.fillStyle = '#EDB53E'; c.fill(); } }
   const S = (x, y, a, b, k) => hin(c, x, y, () => schirm(c, a, b), k), L = (x, y, nr, k, dreh) => hin(c, x, y, () => tuch(c, nr), k, dreh);
   /* oben */
   hin(c, W * .5 - 185, -166, () => kabinen(c, 5)); S(60, -190, GELB, CREME); L(175, -178, 2, .85, .25); S(W - 60, -185, ROT, CREME); L(W * .5 + 330, -180, 3, .85, -.3);
@@ -317,6 +330,11 @@ function rand(c, x0, y0, w, h, s) {
   /* unten */
   for (let k = 0; k < Math.ceil(w / 2.2); k++) { const x = 60 + k * 230, y = H + 215 + zuf(k, 21) * 60; if (k % 3 === 1) S(x, y, k > 3 ? PETROL : ROT, CREME); else L(x, y, (k * 2 + 1) % 6, 1, zuf(k, 22) - .5); }
   for (let k = 0; k < Math.ceil(w / 2.6); k++) { const x = -120 + k * 300 + zuf(k, 23) * 60, y = H + 520 + zuf(k, 24) * 90; if (k % 2) hin(c, x, y, baum, 1.2); else S(x, y, GELB, ROT, 1.2); }
+  hin(c, W * .5, H + 960, planschbecken);
+  for (let j = 0; j < 7; j++) for (let k = 0; k < B / 330; k++) {                // weiter hinten auf der Wiese
+    const n = j * 40 + k, x = X + k * 330 + (j % 2) * 165 + zuf(n, 25) * 90, y = H + 860 + j * 300 + zuf(n, 26) * 110, q = zuf(n, 27); if (!da(x, y) || (Math.abs(x - W * .5) < 430 && y > H + 740 && y < H + 1230)) continue;
+    if (q < .4) hin(c, x, y, baum, 1.1 + q); else if (q < .68) S(x, y, [GELB, ROT, PETROL, '#9C7CA8'][n % 4], CREME, 1.1); else L(x, y, n % 6, 1, q * 4 - 3.3);
+  }
   /* alles draußen etwas ausbleichen, damit die Arena vorn steht */
   c.fillStyle = 'rgba(255,241,212,.2)'; c.fillRect(X, Y, B, T);
   /* Beckenrand: hier laufen die Geister */

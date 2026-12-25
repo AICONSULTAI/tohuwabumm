@@ -258,17 +258,20 @@ function ordnung(c) {
 const O_TAFEL = kasten(-142, -214, 284, 176, 45, 1.6), O_RAND = kasten(-137, -209, 274, 166, 46, 1.2);
 const SONNE = klumpen(0, 0, 18, 18, 20, 3, .025), SONNE_L = reihe(-13, -7, -8, 9, 5, 13, .05, 1.7, 4), SONNE_Z = (() => { let s = ''; for (let i = 0; i < 26; i++) { const w = i / 26 * 6.2832; s += kerbe(Math.cos(w) * 20.5, Math.sin(w) * 20.5, i % 2 ? 3 : 5, w, 2); } return s; })();
 function sonne(c) { voll(c, SONNE, '#F3B63A'); voll(c, SONNE_Z, '#F3B63A'); voll(c, SONNE_L, PAPIER); }
+const KRAEHE = 'M-46-14L-20-22L-4-4L6-6L26-26L50-22L28-12L10 6L-6 8L-24-10Z';
 function karre(c) { voll(c, 'M-60 8H50L70 20H-40Z', SCHLAG); zug(c, 'M-20-12L-78-40M-30 4L-24-14', FERN, 11); zug(c, 'M-20-12L-78-40', '#A97443', 5); druck(c, klumpen(34, -2, 15, 15, 10, 3, .03), '#2B3A31', 5); voll(c, klumpen(34, -2, 5, 5, 6), PAPIER); druck(c, 'M-34-46L52-50L34-14L-18-12Z', ROT, 6); druck(c, 'M-26-48L-10-68L8-60L24-72L44-50Z', '#7A4E33', 5); voll(c, kerbe(-24, -38, 30, .2, 5), '#F39A78'); }
 function kanne(c) { zug(c, 'M-4-46Q18-70 28-40', FERN, 11); zug(c, 'M-4-46Q18-70 28-40', '#8FA48A', 5); druck(c, 'M-26-40L-52-62L-60-54L-26-14Z', '#8FA48A', 5); druck(c, kasten(-26, -46, 50, 50, 4), '#8FA48A', 6); voll(c, reihe(-16, -38, 14, -38, 3, 34, 1.57, 5, 3), PAPIER); }
 
 function rand(c, x0, y0, w, h, s) {
-  auf(c, x0, y0, s); const W = w * 100, H = h * 100, X = -900, Y = -900, B = W + 1800, T = H + 1800;
+  auf(c, x0, y0, s); const W = w * 100, H = h * 100, X = -1500, Y = -2900, B = W + 3000, T = H + 5800;       // hochkant sieht man bis 26 Felder weit
+  const M = c.getTransform(), oben = -M.f / M.d - 60, unten = (c.canvas.height - M.f) / M.d + 60, links = -M.e / M.a - 60, rechts = (c.canvas.width - M.e) / M.a + 60;   // was die Leinwand nicht zeigt, wird nicht gemalt
+  const da = (x, y) => x > links - 400 && x < rechts + 200 && y > oben - 100 && y < unten + 300;
   c.fillStyle = '#93A862'; c.fillRect(X, Y, B, T);
-  for (let j = 0; j < 2; j++) { c.beginPath(); for (let k = 0; k < B * T / 26000; k++) { const x = X + zuf(k, 31 + j) * B, y = Y + 420 + zuf(k, 37 + j) * (T - 420); if (x > -90 && x < W + 90 && y > -90 && y < H + 90) continue; kerb(c, x, y, 24 + zuf(k, 41) * 26, zuf(k, 43) < .5 ? .04 : 3.1, 6); } c.fillStyle = j ? 'rgba(246,236,200,.36)' : 'rgba(47,82,45,.36)'; c.fill(); }
+  for (let j = 0; j < 2; j++) { c.beginPath(); for (let k = 0; k < B * (H + 3380) / 26000; k++) { const x = X + zuf(k, 31 + j) * B, y = -480 + zuf(k, 37 + j) * (H + 3380); if (!da(x, y)) continue; if (x > -90 && x < W + 90 && y > -90 && y < H + 90) continue; kerb(c, x, y, 24 + zuf(k, 41) * 26, zuf(k, 43) < .5 ? .04 : 3.1, 6); } c.fillStyle = j ? 'rgba(246,236,200,.36)' : 'rgba(47,82,45,.36)'; c.fill(); }
   /* Himmel: Papier mit geschnittener Sonne */
-  c.fillStyle = '#F2E3BB'; c.fillRect(X, Y, B, 420); const sx = W * .5 + 330, sy = -640;
-  c.beginPath(); for (let i = 0; i < B / 16; i++) { const q = zuf(i, 61) ** .6; kerb(c, X + zuf(i, 62) * B, Y + q * 400, 90 + zuf(i, 63) * 150, i % 2 ? 0 : 3.1416, 4 + q * 9); } c.fillStyle = 'rgba(240,145,62,.55)'; c.fill();
-  hin(c, sx, sy, () => sonne(c), 5);
+  c.fillStyle = '#F2E3BB'; c.fillRect(X, Y, B, 2420); const sx = W * .5 + 330, sy = -640;
+  c.beginPath(); for (let i = 0; i < B / 16; i++) { const q = zuf(i, 61) ** .6; kerb(c, X + zuf(i, 62) * B, -900 + q * 400, 90 + zuf(i, 63) * 150, i % 2 ? 0 : 3.1416, 4 + q * 9); } for (let i = 0; i < B / 13; i++) { const q = zuf(i, 64) ** .7; kerb(c, X + zuf(i, 65) * B, -2890 + q * 1990, 80 + zuf(i, 66) * 170, i % 2 ? 0 : 3.1416, 3 + q * 5); } c.fillStyle = 'rgba(240,145,62,.55)'; c.fill();
+  hin(c, sx, sy, () => sonne(c), 5); for (let i = 0; i < 16; i++) hin(c, W * .5 - 420 + zuf(i, 67) * 760, -760 - i * 110 - zuf(i, 68) * 60, () => voll(c, KRAEHE, FERN), .7 + zuf(i, 69) * .7, zuf(i, 70) * .5 - .25);
   c.fillStyle = '#5F8450'; c.beginPath(); c.moveTo(X, -470); for (let x = 0; x <= B; x += 70) c.lineTo(X + x, -540 - 40 * Math.sin(x * .0037 + 1) - 16 * Math.sin(x * .013)); c.lineTo(X + B, -470); c.fill(); c.strokeStyle = FERN; c.lineWidth = 7; c.stroke();
   c.beginPath(); for (let k = 0; k < B / 34; k++) kerb(c, X + k * 34, -520 + 26 * Math.sin(k * 1.7), 40, 1.2, 6); c.fillStyle = '#A9BE6C'; c.fill();
   const O = (x, y, f, k) => hin(c, x, y, () => obstbaum(c, f), k), BB = (x, y, b, a) => hin(c, x, y, () => beet(c, b, a, b * .013)), SO = (x, y, n) => { for (let i = 0; i < n; i++) hin(c, x + i * 44, y + (i % 2) * 8, () => sonnenblume(c, i), .85 + zuf(i, 3) * .25); };
@@ -283,6 +286,10 @@ function rand(c, x0, y0, w, h, s) {
   /* unten */
   BB(-40, H + 170, 300, 1); SO(300, H + 262, 6); BB(W * .5 - 20, H + 170, 260, 0); hin(c, W - 330, H + 250, karre); BB(W - 220, H + 170, 300, 2); hin(c, W * .5 - 90, H + 250, kanne); hin(c, X, H + 350, () => zaun(c, Math.ceil(B / 100)));
   for (let k = 0; k < B / 320; k++) O(X + 90 + k * 320, H + 560 + zuf(k, 6) * 90, k % 2 ? ROT : GLUT, 1.15);
+  for (let j = 0; j < 4; j++) {                                                 // die nächsten Parzellen, eine Reihe hinter der anderen
+    const y = H + 960 + j * 560; if (y - 200 > unten) break; for (let k = 0; k < B / 350; k++) { const n = j * 30 + k, x = X + 60 + k * 350 + (j % 2) * 170, q = zuf(n, 81); if (!da(x, y)) continue; if (q < .42) BB(x, y - 120, 230, n % 3); else if (q < .62) SO(x, y, 4); else if (q < .8) hin(c, x + 90, y - 10, () => laube(c, ['#C4562F', '#4F6B4A', '#A8743F'][n % 3], ['#E9D9AE', '#D9B27C', '#C9CBA0'][n % 3], n % 40 + 21 + '')); else O(x + 80, y - 10, n % 2 ? ROT : GLUT, 1.1); }
+    hin(c, X, y + 90, () => zaun(c, Math.ceil(B / 100))); for (let k = 0; k < B / 380; k++) O(X + 150 + k * 380 + zuf(k + j * 9, 82) * 120, y + 290, (k + j) % 2 ? ROT : GLUT, 1.1);
+  }
   c.fillStyle = 'rgba(245,234,205,.2)'; c.fillRect(X, Y, B, T);                 // Farbe zurücknehmen, damit die Arena vorn steht
   /* Kiesweg: hier laufen die Geister */
   voll(c, kasten(-92, -84, W + 200, H + 200, 3, 3), 'rgba(40,62,40,.3)'); const weg = kasten(-100, -100, W + 200, H + 200, 48, 3.5); zug(c, weg, FERN, 10); voll(c, weg, '#EADFBE');
