@@ -5,6 +5,7 @@ import { bewege } from './bewegung.js';
 import { baueKarte } from './karten.js';
 import { EIGENHEIT } from './eigenheiten.js';
 import { REGEL } from './regeln.js';
+import { ABLAUF } from './reise/ablauf.js';
 
 const NACHLAUF = sek(1.2), NOTBREMSE = sek(12), LETZTER_REGEN = sek(10), GEIST_NACH = sek(1.5);
 const GEIST_TEMPO = 5.5, GEIST_ZUENDER = sek(1.4), IMMUN = sek(1), KURZE_WEITE = 1, EPS = 1e-6;
@@ -14,21 +15,22 @@ const LEER = { r: 0, b: false, a: false };
 const leidenId = p => LEIDEN[p.leiden | 0]?.id;
 
 export class Sim {
-  constructor({ welt = 'teich', w = 13, h = 9, spieler = [], saat = 1, cfg = {}, regel = null }) {
+  constructor({ welt = 'teich', w = 13, h = 9, spieler = [], saat = 1, cfg = {}, regel = null, etappe = null }) {   // etappe: Eintrag aus reise/etappen.js oder null
     this.cfg = { ...CFG, ...cfg }; this.saat = saat >>> 0; this.zufall = wuerfel((this.saat ^ 0x7A11) >>> 0);
+    this.etappe = etappe; this.geschafft = false;
     this.vorbei = false; this.sieger = []; this.eigen = {}; this.regelwerk = {};
     this.zuender = R.zuender;                               // regeln.js darf den Zünder für die Runde verkürzen
     this._ereignisse = []; this._naechsteId = 1; this._entschieden = -1; this._gesammelt = new Map(); this._immun = new Map();
-    const karte = baueKarte({ welt, w, h, saat: this.saat, cfg: this.cfg, starts: spieler.length }); this.karte = karte;
+    const karte = baueKarte({ welt, w, h, saat: this.saat, cfg: this.cfg, starts: spieler.length, nah: !!etappe, dicht: etappe?.dicht }); this.karte = karte;
     this.zustand = {
       welt, regel: regel || null, eigenheit: !!this.cfg.eigenheiten, w, h, tick: 0, rest: Math.round(this.cfg.zeit * TPS),
-      feld: karte.feld, boden: new Uint8Array(w * h), rohre: [], dinge: [], bomben: [], flammen: [], brennt: [], schatten: [], sprossen: [], wesen: [],
+      feld: karte.feld, boden: new Uint8Array(w * h), rohre: [], dinge: [], bomben: [], flammen: [], brennt: [], schatten: [], sprossen: [], wesen: [], zonen: [], reise: null,
       welle: null, warnung: null, dunkel: 0, spieler: [],
     };
     this.versteckt = new Int8Array(w * h).fill(-1);         // Ding unter jedem weichen Block, -1 = nichts
     this._brand = new Int16Array(w * h);                    // Index + 1 der Flamme auf jedem Feld
     this._verstecke(); this._setzeSpieler(spieler, karte.starts); this._planeTorschluss();
-    this.haken = [this.cfg.eigenheiten ? EIGENHEIT[welt] : null, regel ? REGEL[regel] : null].filter(Boolean);
+    this.haken = [this.cfg.eigenheiten ? EIGENHEIT[welt] : null, regel ? REGEL[regel] : null, etappe ? ABLAUF : null].filter(Boolean);
     this._seitenAnfang = this._seiten();
     this._ruf('aufbau');
   }
@@ -119,7 +121,7 @@ export class Sim {
   _aufheben(p) {
     const z = this.zustand; if (!z.dinge.length || this.vorbei) return;
     const art = this.nimmDing(Math.round(p.y) * z.w + Math.round(p.x)); if (art < 0) return;
-    this.gib(p, art); this.ereignis(['ding', p.id, art, Math.round(p.x), Math.round(p.y)]);
+    if (!this._ruf('beiDing', p, art)) this.gib(p, art); this.ereignis(['ding', p.id, art, Math.round(p.x), Math.round(p.y)]);
   }
   /* Wirkung eines Dings auf eine Figur */
   gib(p, art) {
@@ -151,12 +153,12 @@ export class Sim {
 
   /* Ein Treffer: Topfdeckel und Schonzeit zählen. Für alles, was nicht zu überleben ist: toete(). */
   triff(p, taeterId = -1) {
-    if (!p.lebt || p.schutz > 0 || this.vorbei) return false;
+    if (!p.lebt || p.schutz > 0 || this.vorbei || this.geschafft) return false;
     if (p.schild) { p.schild = 0; p.schutz = R.schutz; this._vergiss(p, DING.schild); this.ereignis(['schild', p.id]); return false; }
     return this.toete(p, taeterId);
   }
   toete(p, taeterId = -1) {
-    if (!p.lebt || this.vorbei) return false;
+    if (!p.lebt || this.vorbei || this.geschafft) return false;
     p.lebt = false; p.laeuft = false; p.totSeit = 0; p.leiden = 0; p.leidenRest = 0; p.schutz = 0; p.starr = 0; p.rv = 0;
     this.ereignis(['tod', p.id, taeterId, p.x, p.y]);
     for (const b of this.zustand.bomben) if (b.fern && b.besitzer === p.id) b.rest = Math.min(b.rest, R.kette);
@@ -393,7 +395,7 @@ export class Sim {
 
   /* ---------- Rundenende ---------- */
   _torschluss() {
-    const z = this.zustand; if (z.rest > 0 || this.entschieden) return;
+    const z = this.zustand; if (z.rest > 0 || this.entschieden || (this.etappe && !this.etappe.zeit)) return;
     if (!this._geschlossen) { this._geschlossen = true; this.ereignis(['torschluss']); }
     if (--this._fallUhr > 0) return;
     const naechstes = l => { while (l.length) { const i = l.shift(); if (z.feld[i] !== FELD.FEST) return i; } return -1; };
@@ -409,7 +411,13 @@ export class Sim {
   _seite(p) { return this.cfg.modus === 'alle' ? p.id : 't' + (p.team | 0); }
   _seiten() { const s = new Set(); for (const p of this.zustand.spieler) if (p.lebt) s.add(this._seite(p)); return s.size; }
   get entschieden() { return this._entschieden >= 0; }
+  /* Auf der Reise entscheidet der Ablauf der Etappe */
+  entscheide(geschafft) { if (this.entschieden) return; this.geschafft = !!geschafft; this._entschieden = geschafft ? NACHLAUF * 2 : NACHLAUF; this.zustand.schatten.length = 0; this.zustand.zonen.length = 0; }
   _pruefeEnde() {
+    if (this.etappe) {
+      if (this._entschieden < 0 || --this._entschieden > 0) return;
+      this.sieger = this.geschafft ? this.zustand.spieler.map(p => p.id) : []; this.vorbei = true; this.ereignis(['rundenende', this.sieger.slice()]); return;
+    }
     const n = this._seiten(), grenze = this._seitenAnfang > 1 ? 1 : 0;   // allein in der Arena: es geht weiter, bis man ausscheidet
     if (this._entschieden < 0) { if (n <= grenze) { this._entschieden = NACHLAUF; this.zustand.schatten.length = 0; } return; }   // wer übrig ist, wird nicht noch von oben erschlagen
     if (--this._entschieden > 0) return;

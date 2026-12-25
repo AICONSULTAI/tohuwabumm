@@ -1,11 +1,12 @@
 /* Gemeinsame Festlegungen. Alle Module lesen von hier, niemand erfindet eigene Zahlen. */
 
-export const PROTO = 1;                 // Netzprotokoll: erhöhen, sobald sich das Format ändert
+export const PROTO = 2;                 // Netzprotokoll: erhöhen, sobald sich das Format ändert
 export const TPS = 60;                  // Simulationsschritte pro Sekunde
 export const DT = 1 / TPS;
 export const sek = s => Math.round(s * TPS);
 
 export const MAX_SPIELER = 8;           // Menschen und Computer zusammen
+export const REISE_MAX = 4;             // so viele gehen zusammen auf die Reise
 export const MAX_PLAETZE = 4;           // so viele dürfen an EINEM Gerät spielen (Tastatur, Gamepads, Finger)
 
 /* Innenmaß der Arena in Feldern. Der Rand (1 Feld breit) kommt nur im Bild dazu; auf ihm laufen die Geister. */
@@ -32,6 +33,8 @@ export const DINGE = [
   { id: 'schild',    name: 'Topfdeckel',     text: 'Fängt eine Explosion ab.',                             gewicht: 5,  max: 1 },
   { id: 'super',     name: 'Vollfett',       text: 'Volle Reichweite auf einen Schlag.',                   gewicht: 2,  max: 1 },
   { id: 'pech',      name: 'Pechvogel',      text: 'Gibt dir acht Sekunden lang ein Leiden. Ansteckend.',  gewicht: 7,  max: 0 },
+  { id: 'brief',     name: 'Verlorener Brief', text: 'Nur auf der Reise: einsammeln. Brennt nicht.',        gewicht: 0,  max: 0 },
+  { id: 'porto',     name: 'Porto',          text: 'Nur auf der Reise: ein Neuanfang mehr für alle.',      gewicht: 0,  max: 0 },
 ];
 export const DING = Object.fromEntries(DINGE.map((d, i) => [d.id, i]));
 
@@ -67,9 +70,11 @@ export const CFG = {
   siege: 3,                 // Rundensiege bis zum Gesamtsieg (1..9)
   zeit: 120,                // Sekunden bis zum Torschluss (60, 90, 120, 180)
   arena: 'auto',            // auto | klein | gross
-  modus: 'alle',            // alle | teams (2 Teams) | menschen (alle Menschen gegen die Computer)
+  modus: 'alle',            // alle | teams (2 Teams) | menschen (alle Menschen gegen die Computer) | reise (Story, siehe reise/)
+  etappe: 0,                // Reise: Nummer der Etappe, bei der es losgeht (0..31)
+  begleiter: 0,             // Reise: so viele Computer kommen mit (0..3)
   fuellen: 4,               // mit Computern auf so viele Figuren auffüllen (0 = keine)
-  staerke: 1,               // Computer: 0 Schlafmütze, 1 Nachbar, 2 Nervensäge
+  staerke: 1,               // Computer: 0 Schlafmütze, 1 Nachbar, 2 Nervensäge. Auf der Reise: 0 gemütlich, 1 normal, 2 happig
   dinge: 1,                 // 0 wenig, 1 normal, 2 viel
   eigenheiten: false,       // Eigenheit der jeweiligen Welt
   verrueckt: 0,             // verrückte Runden: 0 nie, 1 manchmal (jede dritte), 2 immer
@@ -80,6 +85,9 @@ export const STUFEN = {     // die drei großen Knöpfe im Raum
   kurios:    { eigenheiten: true,  verrueckt: 0, geister: true },
   irrsinn:   { eigenheiten: true,  verrueckt: 2, geister: true },
 };
+
+/* Reise: was ein Wesen gerade tut (wesen[].tat). Ab 6 eigene Taten der Endgegner. */
+export const TAT = { NORMAL: 0, HOLTAUS: 1, ANGRIFF: 2, BETAEUBT: 3, KOMMT: 4, STIRBT: 5 };
 
 /* Verrückte Runden */
 export const REGELN = [

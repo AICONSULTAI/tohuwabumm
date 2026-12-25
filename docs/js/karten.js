@@ -166,13 +166,16 @@ function schutzUm(feld, w, h, s, schutz) {
   }
 }
 
+/* Auf der Reise starten alle beieinander: die n Starts, die einer zufälligen Ecke am nächsten liegen */
+function beisammen(alle, n, w, h, z) { const ex = z() < 0.5 ? 0 : w - 1, ey = z() < 0.5 ? 0 : h - 1, ab = s => Math.abs(s.x - ex) + Math.abs(s.y - ey) * 0.9; return alle.slice().sort((a, b) => ab(a) - ab(b)).slice(0, n); }
+
 /* starts = Anzahl der Figuren (1..8). Die Starts kommen in zufälliger Reihenfolge zurück. */
-export function baueKarte({ welt, w, h, saat = 1, cfg = CFG, starts = 8 }) {
+export function baueKarte({ welt, w, h, saat = 1, cfg = CFG, starts = 8, nah = false, dicht = 0 }) {
   const z = wuerfel((saat ^ 0x5EED) >>> 0), { feld, starts: alle } = grundriss(welt, w, h);
-  const wahl = z.misch(auswahl(feld, w, h, z.misch(alle), Math.max(1, starts | 0)).slice()), schutz = new Set();
+  const wahl = z.misch((nah ? beisammen(alle, Math.max(1, starts | 0), w, h, z) : auswahl(feld, w, h, z.misch(alle), Math.max(1, starts | 0))).slice()), schutz = new Set();
   for (const s of wahl) schutzUm(feld, w, h, s, schutz);
   const offen = []; for (let i = 0; i < feld.length; i++) if (feld[i] === FELD.LEER && !schutz.has(i)) offen.push(i);
-  const dichte = 0.72 + z() * 0.08; z.misch(offen).length = Math.round(offen.length * dichte);
+  const dichte = (dicht || 0.72) + z() * 0.08; z.misch(offen).length = Math.round(offen.length * dichte);
   for (const i of offen) feld[i] = FELD.WEICH;
   return { feld, starts: wahl.map(s => ({ x: s.x, y: s.y })), schutz };
 }

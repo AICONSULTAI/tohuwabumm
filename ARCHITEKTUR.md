@@ -175,3 +175,55 @@ Tastatur (zwei Belegungen), Finger (Steuerkreuz/Schiebestick + zwei Knöpfe), Ga
 
 ## Tests
 `npm test` (node:test, ohne Pakete). Browser: Playwright ist global vorhanden (`import { chromium } from 'playwright'` über `createRequire`/globalen Pfad; Chromium liegt bereit). Server: `node server/local.mjs` (Port per `PORT`).
+
+# Reise (Story-Modus)
+Acht Kapitel (eine Welt je Kapitel), je drei Etappen und ein Endgegner, für 1 bis `REISE_MAX` (4) Menschen gemeinsam, auf Wunsch mit Computern als Begleitern. `cfg.modus === 'reise'`. Alle sind Team 0. Handlung: Ein Brief an alle acht Welten ist unterwegs geplatzt, jeder Endgegner hat einen Schnipsel. Zum Schluss ist der Brief vollständig (`EPILOG` in `etappen.js`).
+
+## Dateien und Besitzer (nur für diesen Ausbau)
+| Datei | Besitzer |
+|---|---|
+| `konfig.js`, `sim.js`, `karten.js`, `reise/ablauf.js`, `reise/viecher.js`, `reise/etappen.js`, `tests/reise.test.mjs`, dieser Bauplan | Leitung |
+| `reise/kapitel/<welt>.js`, `reise/bilder/<welt>.js` | je zwei Welten ein Besitzer |
+| `ki.js`, `tests/ki.test.mjs` | ki |
+| `match.js`, `netz.js`, `sitzung.js`, `server/*`, `tests/match.test.mjs`, `tests/netz.test.mjs` | netz |
+| `buehne.js`, `effekte.js`, `dingbilder.js`, `werkzeug/buehnenprobe.html` | buehne |
+| `ui.js`, `main.js`, `eingabe.js`, `post.js`, `speicher.js`, `css/*`, `index.html`, `tests/browser-reise.mjs` | oberflaeche |
+| `ton.js`, `lieder.js` | ton |
+
+## Etappe (reise/etappen.js, reise/kapitel/<welt>.js)
+`ETAPPEN[nr]`, nr 0..31: `{ nr, kapitel, stufe, welt, titel, text, ziel, soll, viecher:[n0,n1,n2], nachschub:{alle /* s */, typ:[…], bis, je}, start:{bomben,weite,tempo,…}, eigenheit, regel, dicht /* Anteil weicher Blöcke */, zeit /* s bis Torschluss, 0 = keiner */, porto }`. `viecher` zählt für eine Person, `Ablauf.menge()` rechnet hoch. Ziele: `putz` alle Viecher weg · `briefe` alle Briefe (Ding `brief`) · `ausgang` Briefkasten freisprengen, alle hinein · `halte` soll Sekunden überleben · `boss`.
+`KAPITEL[i]`: `{ welt, titel, karte /* Text der Ansichtskarte zu Beginn */, ende /* nach dem Endgegner */, schnipsel, viecher:[{name, art /* Verhalten: bummler jaeger renner flieger leger */, hp, tempo}]×3, etappen×4, vorbereiten?(R, E), boss:{ name, spruch, gross /* Kantenlänge in Feldern */, hp /* für eine Person */, tempo, aufbau?(R,b), schritt?(R,b), treffer?(R,b,taeter) → false = prallt ab, tod?(R,b) } }`.
+`new Sim({ …, etappe: ETAPPEN[nr], regel: E.regel, cfg: { …cfg, modus: 'reise', zeit: E.zeit || 6000, eigenheiten: E.eigenheit, geister: true } })`. Arena klein bei 1–2 Figuren, groß bei 3–4.
+
+## Zustand, zusätzlich
+```
+reise: null | { nr, ziel, da, soll, porto /* gemeinsame Neuanfänge */, offen: 0|1, ausgang: i | -1 },
+zonen: [{ i, art, warn, heiss }],       // warn > 0: angekündigt, noch so viele Schritte; warn 0: heiss Schritte lang tödlich
+wesen: [{ id, art: 'viech'|'boss'|'geschoss'|'marke' (| 'sauger' wie bisher), typ, x, y, r, hp, max, tat, uhr, gross, immun, besitzer }]
+```
+`tat` = `TAT.*` (konfig.js): NORMAL, HOLTAUS, ANGRIFF, BETAEUBT, KOMMT (harmlos, unverwundbar), STIRBT (harmlos); ab 6 eigene Taten der Endgegner. `uhr` = Schritte seit Beginn der Tat. `x,y` ist die Mitte, bei geradem `gross` halbzahlig. `marke`: Briefmarke eines Ausgeschiedenen (`besitzer`): Wer darüberläuft, holt ihn zurück. Sind alle ausgeschieden, kostet es ein Porto und alle stehen wieder am Start; ohne Porto ist die Etappe verloren. Ohne Zeitlimit steht `rest` bei rund 360000: keine Uhr zeigen.
+`sim.geschafft` (bool) sagt am Ende, ob es geklappt hat; `sim.sieger` = alle oder [].
+Im Ereignis `tod` steht als Täter -2 für ein Viech und -3 für Endgegner, Geschoss oder Zone (-1 wie bisher: von oben).
+
+## Neue Ereignisse
+`['viechneu', x, y, typ]`, `['viechtreffer', x, y, hp, taeter]`, `['viechtot', x, y, typ, taeter]`, `['bosstat', tat, x, y]`, `['bosstreffer', x, y, hp, taeter]`, `['abgeprallt', x, y]`, `['bosstot', x, y, typ, taeter]`, `['zone', i, art]` (wird gerade heiß), `['geschossweg', x, y, typ]`, `['brief', id, x, y, da]`, `['offen', i]`, `['marke', id, x, y]`, `['zurueck', id, x, y]`, `['porto', rest]`. Kapitel dürfen eigene melden.
+
+## Werkzeug für Endgegner (R = Ablauf, siehe reise/ablauf.js)
+`R.sim, R.z, R.n, R.schwierig 0..2, R.wut 0..1, R.zufall, R.tu(b, tat, dauer)`, `R.betaeube(b, dauer)`, `R.schwebe(b, x, y, tempo) → angekommen`, `R.zerquetsche(b)`, `R.zone(felder, {art, warn, heiss})`, `R.linie(x,y,r,weit,ueberFest)`, `R.umkreis(x,y,rad)`, `R.unter(b)`, `R.naechster(x,y) → [figur, abstand]`, `R.sicht(b, weit)`, `R.viech(typ,x,y)`, `R.viechIrgendwo(typ)`, `R.geschoss({typ,x,y,vx,vy,durch})`, `R.verwunde(b,n)`, `R.platz(ab)`. Eigener Zustand in Feldern von `b`. Zufall nur aus `R.zufall`, Zeit nur aus `b.uhr`/`R.uhr`.
+**Fairness:** Jeder Angriff ist mindestens 0,8 s vorher zu sehen (Zone oder Ausholbewegung), es gibt immer ein sicheres Feld in Laufnähe, nach jedem Angriff kommt eine Lücke zum Bombenlegen. Jeder Endgegner hat genau einen Kniff, den man ohne Erklärung nach zwei, drei Versuchen begreift, und wird mit sinkender Kraft wilder (`R.wut`).
+
+## reise/bilder/<welt>.js
+```js
+export default {
+  viech(c, typ, cx, cy, s, q, t)        // Mitte, Feldgröße s, q = das Wesen (r, tat, uhr, hp, max, immun, id), t Sekunden
+  boss(c, cx, cy, s, q, t)              // Mitte, bedeckt q.gross × s, darf nach oben überstehen; Taten müssen klar unterscheidbar sein
+  geschoss(c, typ, cx, cy, s, q, t)
+  zone(c, x, y, s, art, u, heiss, t)    // linke obere Ecke; u 0..1 Ankündigung, heiss: jetzt tödlich. Fehlt sie, malt die Bühne eine neutrale
+  portraet(c, B, H, t)                  // der Endgegner als Motiv einer Ansichtskarte, füllt B×H
+}
+```
+Gleicher Stil und gleiches Material wie `welten/<welt>.js`. Viecher sind höchstens 0,95·s breit, in 26 px erkennbar, von Mitspielern sofort zu unterscheiden (keine Spielerfarben-Figur, kein Hut, eigene Silhouette, dunkler Rand) und zeigen Blickrichtung, Ausholen (tat 1), Benommenheit (3), Schlüpfen (4), Zerplatzen (5, 42 Schritte). `immun > 0`: aufblitzen. Prüfbild: `node werkzeug/knipse.mjs "werkzeug/reisebogen.html?w=teich&s=56" ziel.png 1010 1400`.
+
+## Match und Sitzung
+Phasen zusätzlich `'post'`: Ansichtskarte vor der Etappe, nach einer Niederlage, nach dem Endgegner. Ablauf: `start()` → `post(vorher)` → `start` → `spiel` → `rundenende` → geschafft: nächste Etappe `post(vorher)`, nach einem Endgegner erst `post(ende)`; verloren: `post(verloren)` → dieselbe Etappe; nach Etappe 31 `post(ende)` → `sieger`. Der Gastgeber geht mit `befehl('weiter')` weiter, `befehl('abbruch')` führt in den Raum.
+`lobby.reise` = null | `{ nr, blatt: 'vorher'|'verloren'|'ende'|null, geschafft: bool, siegel: 0..3, versuche }`; siegel der letzten geschafften Etappe: 3 niemand ausgeschieden, 2 kein Porto verbraucht, 1 geschafft. `cfg.etappe` = wo es losgeht, `cfg.begleiter` = 0..3 Computer (Stärke 2), `cfg.staerke` = Schwierigkeit 0 gemütlich, 1 normal, 2 happig. Der Fortschritt liegt beim Gastgeber im Speicher des Browsers (oberflaeche).
