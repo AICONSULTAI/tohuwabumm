@@ -6,6 +6,7 @@
    Sternförmig: Mitspieler reden nur mit dem Gastgeber. Pakete dürfen verloren gehen, doppelt kommen oder
    sich überholen: jedes trägt den aktuellen Stand, und was ankommen MUSS, bleibt drin, bis es bestätigt ist. */
 import { PROTO, MAX_PLAETZE, klemme } from './konfig.js';
+import { ZIELE } from './reise/etappen.js';
 
 /* Ohne Vokale (keine Wörter) und ohne Zeichen, die man am Telefon oder vom Fernseher ab verwechselt */
 const CODE_ZEICHEN = 'BCDFGHJKLMNPRSTVWXZ';
@@ -118,7 +119,9 @@ export class Leser {
 const ORT = 29000, ortZ = (S, v) => { let q = Math.round((v + 2) * ORT); const f = Math.round(v), g = Math.round(q / ORT - 2); if (f !== g) q += f > g ? 1 : -1; return S.z(q, 3); }, ortL = L => { const v = L.z(3) / ORT - 2, g = Math.round(v); return Math.abs(v - g) < 1e-6 ? g : v; };
 const grobZ = (S, v) => S.z((v + 4) * 200, 2), grobL = L => L.z(2) / 200 - 4;
 const HAT = { stiefel: 1, schleuder: 2, stachel: 4, fern: 8, schild: 16, super: 32 };
-const WARN = ['welle', 'schleuder', 'dunkel'], WESEN = ['sauger'];
+const WARN = ['welle', 'schleuder', 'dunkel'], WESEN = ['sauger', 'viech', 'boss', 'geschoss', 'marke'], ZIEL = Object.keys(ZIELE);
+/* Wesen dürfen weiter hinaus als Figuren (Endgegner verschwinden auch mal hinter dem Rand). Ganze und halbe Zahlen bleiben exakt. */
+const weitZ = (S, v) => S.z((v + 10) * 14000, 3), weitL = L => L.z(3) / 14000 - 10;
 
 export function packeZustand(z) {
   const S = new Schreiber();
@@ -141,7 +144,15 @@ export function packeZustand(z) {
   S.liste([...gr.values()], g => { S.z(g[0].besitzer + 1).z(g[0].rest); S.liste(g, f => S.z(f.i * 16 + f.form, 2), 2); }, 2);
   S.liste(z.brennt, b => S.z(b.i, 2).z(b.rest), 2); S.liste(z.dinge, d => S.z(d.i * 16 + d.art, 2), 2);
   S.liste(z.schatten, s => S.z(s.i * 3 + s.art, 2).z(s.rest, 2), 2); S.liste(z.sprossen, s => S.z(s.i, 2).z(s.rest, 2), 2);
-  S.liste(z.wesen, q => { S.z(q.id, 2).z(Math.max(0, WESEN.indexOf(q.art))).z(q.r || 0).z(q.voll || 0).z(q.kaputt || 0, 2); ortZ(S, q.x); ortZ(S, q.y); });
+  S.liste(z.wesen, q => {
+    const mehr = (q.hp || q.max ? 1 : 0) | (q.immun > 0 ? 2 : 0) | (q.besitzer >= 0 ? 4 : 0) | (q.voll || q.kaputt ? 8 : 0) | (q.vx || q.vy ? 16 : 0);
+    S.z(q.id, 2).z(Math.max(0, WESEN.indexOf(q.art)) + 5 * klemme(q.typ | 0, 0, 17)).z((q.r || 0) + 5 * klemme(q.gross ?? 1, 0, 17)).z(q.tat || 0).z(q.uhr || 0, 2).z(mehr); weitZ(S, q.x); weitZ(S, q.y);
+    if (mehr & 1) S.z(q.hp, 2).z(q.max, 2); if (mehr & 2) S.z(q.immun, 2); if (mehr & 4) S.z(q.besitzer); if (mehr & 8) S.z(q.voll || 0).z(q.kaputt || 0, 2); if (mehr & 16) S.z(((q.vx || 0) + 40) * 100, 2).z(((q.vy || 0) + 40) * 100, 2);
+  }, 2);
+  /* Zonen eines Angriffs haben Bild und Uhr gemeinsam */
+  const zg = new Map(); for (const q of z.zonen || []) { const k = q.art + ' ' + q.warn + ' ' + q.heiss; let g = zg.get(k); if (!g) zg.set(k, g = []); g.push(q); }
+  S.liste([...zg.values()], g => { S.z(g[0].art).z(g[0].warn, 2).z(g[0].heiss, 2); S.liste(g, q => S.z(q.i, 2), 2); }, 2);
+  const R = z.reise; if (R) S.z(1 + Math.max(0, ZIEL.indexOf(R.ziel))).z(R.nr).z(R.da, 2).z(R.soll, 2).z(R.porto).z(R.offen ? 1 : 0).z(R.ausgang + 1, 2); else S.z(0);
   return S.s;
 }
 export function lesZustand(s, tafel) {
@@ -162,7 +173,13 @@ export function lesZustand(s, tafel) {
   z.flammen = []; L.liste(() => { const besitzer = L.z() - 1, rest = L.z(); L.liste(() => { const v = L.z(2); z.flammen.push({ i: feld(v >> 4), form: v & 15, rest, besitzer }); }, 2); }, 2);
   z.brennt = L.liste(() => ({ i: feld(L.z(2)), rest: L.z() }), 2); z.dinge = L.liste(() => { const v = L.z(2); return { i: feld(v >> 4), art: v & 15 }; }, 2);
   z.schatten = L.liste(() => { const v = L.z(2); return { i: feld((v / 3) | 0), art: v % 3, rest: L.z(2) }; }, 2); z.sprossen = L.liste(() => ({ i: feld(L.z(2)), rest: L.z(2) }), 2);
-  z.wesen = L.liste(() => ({ id: L.z(2), art: WESEN[L.z()] || WESEN[0], r: L.z(), voll: L.z(), kaputt: L.z(2), x: ortL(L), y: ortL(L) })); return z;
+  z.wesen = L.liste(() => {
+    const id = L.z(2), at = L.z(), rg = L.z(), q = { id, art: WESEN[at % 5], typ: (at / 5) | 0, x: 0, y: 0, r: rg % 5, hp: 0, max: 0, tat: L.z(), uhr: L.z(2), gross: (rg / 5) | 0, immun: 0, besitzer: -1, voll: 0, kaputt: 0 }, m = L.z(); q.x = weitL(L); q.y = weitL(L);
+    if (m & 1) { q.hp = L.z(2); q.max = L.z(2); } if (m & 2) q.immun = L.z(2); if (m & 4) q.besitzer = L.z(); if (m & 8) { q.voll = L.z(); q.kaputt = L.z(2); } if (m & 16) { q.vx = L.z(2) / 100 - 40; q.vy = L.z(2) / 100 - 40; } return q;
+  }, 2);
+  z.zonen = []; L.liste(() => { const art = L.z(), warn = L.z(2), heiss = L.z(2); L.liste(() => { z.zonen.push({ i: feld(L.z(2)), art, warn, heiss }); }, 2); }, 2);
+  const zi = L.z(); z.reise = null; if (zi) { const r = z.reise = { nr: L.z(), ziel: ZIEL[zi - 1] || ZIEL[0], da: L.z(2), soll: L.z(2), porto: L.z(), offen: L.z() ? 1 : 0, ausgang: L.z(2) - 1 }; if (r.ausgang >= 0) feld(r.ausgang); }
+  return z;
 }
 /* Die Tafel: was sich in einer Runde kaum ändert. Reist nur mit neuer Versionsnummer. */
 export function packeTafel(z, rundeNr) {
@@ -185,7 +202,7 @@ export function lesLauf(a, max) {
 }
 
 /* ---------------- Gastgeberseite: Plätze, Eingabeschlangen, Bestätigungen, Versand ---------------- */
-const PH = ['lobby', 'start', 'spiel', 'rundenende', 'sieger']; export const phaseZahl = p => PH.indexOf(p), phaseName = n => PH[n] || 'lobby';
+const PH = ['lobby', 'start', 'spiel', 'rundenende', 'sieger', 'post']; export const phaseZahl = p => PH.indexOf(p), phaseName = n => PH[n] || 'lobby';
 export const OFFEN_MAX = 90;                      // so viele unbestätigte Eingabeschritte hält ein Mitspieler höchstens vor
 const LEIH_MAX = 8, VORLAUF = 2, STAU = 14, STILL = 2500, LOG_MAX = 600;
 const BEFEHLE = { profil: (m, id, a) => m.profil(id, a && typeof a === 'object' ? { name: a.name, farbe: a.farbe, hut: a.hut } : {}), team: (m, id, t) => m.profil(id, { team: t }), spruch: (m, id, n) => m.spruch(id, n), bereit: (m, id, ja) => m.bereit(id, ja) };
@@ -240,7 +257,7 @@ export class HostNetz {
       if (!Array.isArray(e) || !Number.isInteger(e[0]) || e[0] < 0 || e[0] > 99 || P.raus?.has(e[0])) return -1; const [platz, name, farbe, hut] = e;
       return m.neuerSpieler({ uid: P.uid, platz, name: typeof name === 'string' ? name : '', farbe, hut })?.id ?? -1;
     });
-    if (P.ids.some(id => id >= 0)) this.absage.delete(P.c); else if (!P.raus?.size) this._absage(P.c, 'voll');
+    if (P.ids.some(id => id >= 0)) this.absage.delete(P.c); else if (!P.raus?.size) this._absage(P.c, m.aufReise && m.phase !== 'lobby' ? 'unterwegs' : 'voll');
   }
   _eingaben(P, n, laeufe) {
     const l = laeufe.map(a => lesLauf(a, 240)); if (!l.length || l.some(a => !a || a.length !== l[0].length) || n < 0 || n > 1e9) return;
@@ -299,7 +316,7 @@ export class HostNetz {
 
   sende() {
     if (this.vorbei) return; this.seitSenden = 0; const m = this.m, t = this.jetzt(), z = m.sim && m.phase !== 'lobby' ? m.sim.zustand : null;
-    const lt = JSON.stringify([m.cfg, m.spieler.map(p => [p.id, p.platz, p.name, p.farbe, p.hut, p.team, p.ki, p.verbunden ? 1 : 0, p.bereit ? 1 : 0, p.wartet ? 1 : 0]), m.runde, m.welt, m.regel, m.punkte, m.letzteSieger, m.phase === 'sieger' ? m.preise() : [], m.phase === 'rundenende' || m.phase === 'sieger' ? m.statistik : 0]);
+    const lt = JSON.stringify([m.cfg, m.spieler.map(p => [p.id, p.platz, p.name, p.farbe, p.hut, p.team, p.ki, p.verbunden ? 1 : 0, p.bereit ? 1 : 0, p.wartet ? 1 : 0]), m.runde, m.welt, m.regel, m.punkte, m.letzteSieger, m.zeigtPreise ? m.preise() : [], m.phase === 'rundenende' || m.phase === 'sieger' ? m.statistik : 0, m.reise]);
     if (lt !== this.lobbyText) { this.lobbyText = lt; this.lobbyVer++; }
     if (z) { const tt = JSON.stringify(packeTafel(z, m.rundeNr)); if (tt !== this.tafelText) { this.tafelText = tt; this.tafelVer++; } }
     const alle = [...this.leute.values()], wach = alle.filter(P => t - P.da < 1000), ab = Math.min(this.nr, ...wach.map(P => (P.k[2] === -1 ? P.ab ?? this.nr : P.k[2])));

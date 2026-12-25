@@ -9,10 +9,13 @@ import { PROTO, DT, CFG, FARBEN, HUETE, FELD, RX, RY, LEIDEN, REGELWERK, MAX_PLA
 import { bewege, bombeAuf } from './bewegung.js';
 import { Match, saubererName } from './match.js';
 import { Sim } from './sim.js';
+import { ETAPPEN } from './reise/etappen.js';
 import { HostNetz, oeffneLink, eigenerServer, neuerCode, saubererCode, kennung, alsZahl, packeLauf, lesZustand, lesTafel, phaseName, OFFEN_MAX } from './netz.js';
 
+const BLAETTER = ['vorher', 'verloren', 'ende'], heileReise = r => (r && typeof r === 'object' ? { nr: klemme(r.nr | 0, 0, ETAPPEN.length - 1), blatt: BLAETTER.includes(r.blatt) ? r.blatt : null, geschafft: !!r.geschafft, siegel: klemme(r.siegel | 0, 0, 3), versuche: Math.max(0, r.versuche | 0) } : null);
 const uhrzeit = () => performance.now(), STEHT = Object.freeze({ r: 0, b: false, a: false });
-const LAEUFT = new Set(['start', 'spiel', 'rundenende']), SPRUNG = 1.3, EREIGNISSE_MAX = 600, SCHRITT_MS = 1000 * DT;
+const LAEUFT = new Set(['start', 'spiel', 'rundenende']), OHNE_BILD = new Set(['lobby', 'post']), SPRUNG = 1.3, EREIGNISSE_MAX = 600, SCHRITT_MS = 1000 * DT;
+const schluessel = q => q.art[0] + q.id;                    // Sauger und Reisewesen zählen ihre Nummern getrennt
 const sauber = p => ({ name: saubererName(p?.name), farbe: Number.isInteger(p?.farbe) ? klemme(p.farbe, 0, FARBEN.length - 1) : -1, hut: Number.isInteger(p?.hut) ? klemme(p.hut, 0, HUETE.length - 1) : 0 });
 
 /* Herzschlag aus einem Worker: läuft weiter, wenn der Tab im Hintergrund liegt und keine Bilder mehr bekommt */
@@ -79,11 +82,11 @@ export class Gastgeber extends Sitzung {
 
   get lobby() {
     const m = this.match; if (this.netz) this.netz.pinge(); else for (const p of m.spieler) p.ping = 0;
-    return Object.assign(this._lobby, { cfg: m.cfg, spieler: m.spieler, phase: m.phase, restPhase: m.restPhase, runde: m.runde, welt: m.welt, regel: m.regel, punkte: m.punkte, letzteSieger: m.letzteSieger, preise: m.phase === 'sieger' ? m.preise() : [], statistik: m.statistik, pause: m.pause });
+    return Object.assign(this._lobby, { cfg: m.cfg, spieler: m.spieler, phase: m.phase, restPhase: m.restPhase, runde: m.runde, welt: m.welt, regel: m.regel, punkte: m.punkte, letzteSieger: m.letzteSieger, preise: m.zeigtPreise ? m.preise() : [], statistik: m.statistik, reise: m.reise, pause: m.pause });
   }
   _schritt(ein) {
     const m = this.match, z = m.sim?.zustand, alle = new Map(); this.ids.forEach((id, i) => alle.set(id, ein[i]));
-    if (z) { this._vor.clear(); for (const p of z.spieler) this._vor.set(p.id, [p.x, p.y]); for (const b of z.bomben) if (b.r) this._vor.set('b' + b.id, [b.x, b.y]); for (const q of z.wesen) this._vor.set('w' + q.id, [q.x, q.y]); }
+    if (z) { this._vor.clear(); for (const p of z.spieler) this._vor.set(p.id, [p.x, p.y]); for (const b of z.bomben) if (b.r) this._vor.set('b' + b.id, [b.x, b.y]); for (const q of z.wesen) this._vor.set(schluessel(q), [q.x, q.y]); }
     this.netz?.eingaben(alle); m.schritt(alle); this._hole(); this.netz?.schritt();
   }
   _hole() { for (const ev of this.match.nimmEreignisse()) { this._melde(ev); this.netz?.ereignis(ev); } }
@@ -96,7 +99,7 @@ export class Gastgeber extends Sitzung {
     const zwischen = (o, v) => { if (v && Math.abs(o.x - v[0]) + Math.abs(o.y - v[1]) < 0.6) { o.x = v[0] + (o.x - v[0]) * u; o.y = v[1] + (o.y - v[1]) * u; } return o; };
     aus.spieler = z.spieler.map(p => { let o = this._fig.get(p.id); if (!o) this._fig.set(p.id, o = {}); return zwischen(Object.assign(o, p), this._vor.get(p.id)); });
     aus.bomben = z.bomben.map(b => (b.r && this._vor.has('b' + b.id) ? zwischen({ ...b }, this._vor.get('b' + b.id)) : b));
-    if (z.wesen.length) aus.wesen = z.wesen.map(q => zwischen({ ...q }, this._vor.get('w' + q.id))); return aus;
+    if (z.wesen.length) aus.wesen = z.wesen.map(q => zwischen({ ...q }, this._vor.get(schluessel(q)))); return aus;
   }
   befehl(name, ...a) {
     const m = this.match, id = Number.isInteger(a[0]) ? this.ids[a[0]] ?? -1 : -1;
@@ -109,13 +112,13 @@ export class Gastgeber extends Sitzung {
       case 'platzWeg': if (a[0] > 0 && id >= 0 && m.phase === 'lobby') { m.entferne(id); for (const l of [this.ids, this.plaetze, this._druck]) l.splice(a[0], 1); } break;
       case 'oeffnen': return this.oeffnen();
       case 'cfg': m.setzeCfg(a[0]); break;
-      case 'start': m.start(); break;
+      case 'start': return m.start();
       case 'weiter': m.weiter(); this._hole(); break;
       case 'abbruch': m.abbruch(); break;
       case 'pause': m.pause = !!a[0] && LAEUFT.has(m.phase); break;
       case 'raus': {
         const p = m.finde(a[0]); if (!p || this.ids.includes(p.id)) break;
-        if (p.uid) { this.netz?.raus(p.id); m.entferne(p.id); } else if (m.phase === 'lobby') { m.entferne(p.id); m.setzeCfg({ fuellen: Math.max(0, m.spieler.length - 1) }); }
+        if (p.uid) { this.netz?.raus(p.id); m.entferne(p.id); } else if (m.phase === 'lobby') { m.entferne(p.id); m.setzeCfg(m.aufReise ? { begleiter: m.spieler.filter(q => !q.uid).length - 1 } : { fuellen: Math.max(0, m.spieler.length - 1) }); }
       }
     }
   }
@@ -123,12 +126,14 @@ export class Gastgeber extends Sitzung {
 }
 
 /* ---------------- Mitspieler ---------------- */
+/* Zonen n Schritte weiterdrehen, genau wie Ablauf._zonen */
+const altere = (l, n) => l.map(q => { const v = Math.min(q.warn, n); return { ...q, warn: q.warn - v, heiss: q.heiss - (n - v) }; }).filter(q => q.heiss > 0);
 export class Mitspieler extends Sitzung {
   constructor(link, { plaetze = [], code = '', uid = kennung(16), uhr } = {}) {
     super({ uhr }); this.istGastgeber = false; this.link = link; this.code = code; this.uid = uid; this.c = kennung(6);
     this._nr = 0; this._pn = 0; this._nrn = []; for (const p of plaetze.slice(0, MAX_PLAETZE)) this._neu(p); if (!this.plaetze.length) this._neu({});
     this._lobbyVer = this._tafelVer = this._evStand = -1; this._tafel = null; this._neuestes = -1; this._phase = 'lobby'; this._rest = 0; this._pause = false;
-    this._lobby = { cfg: { ...CFG }, spieler: [], phase: 'lobby', restPhase: 0, runde: 0, welt: null, regel: null, punkte: {}, letzteSieger: [], preise: [], statistik: {}, pause: false };
+    this._lobby = { cfg: { ...CFG }, spieler: [], phase: 'lobby', restPhase: 0, runde: 0, welt: null, regel: null, punkte: {}, letzteSieger: [], preise: [], statistik: {}, reise: null, pause: false };
     this._seq = -1; this._A = this._E = -1; this._ein = []; this._einAb = 0;         // _ein[k] gehört zu Schritt _einAb + k; bis _A gerechnet, bis _E angekommen
     this._stand = null; this._W = null; this._V = []; this._vorl = []; this._bekannt = new Set(); this._gepaart = new Set(); this._bv = new Map(); this._vorlNr = 0; this._fig = new Map(); this._aus = {};
     this._puffer = []; this._off = null; this._jit = 0; this._verz = 5; this._seitBild = 0; this._cmds = []; this._cseq = this._cmdRaus = 0; this._ping = 0; this._gehoert = this.uhr(); this._stille = 0; this._seitSenden = 99; this._eilig = true; this._neuWahl = 0; this._fehlt = 0; this._kenntMich = false; this._gesendet = this._verworfen = 0;
@@ -145,7 +150,7 @@ export class Mitspieler extends Sitzung {
     if (g.w) { this._ende('Der Gastgeber hat den Raum geschlossen.'); return; }
     if (!Number.isInteger(g.s) || !Array.isArray(g.p) || !Array.isArray(g.a)) return;
     const t = this.uhr(); this._gehoert = t; this._stille = 0;
-    if (Array.isArray(g.x)) { const x = g.x.find(e => e[0] === this.c); if (x) { this._ende(x[1] === 'raus' ? 'Der Gastgeber hat dich aus dem Raum geworfen.' : x[1] === 'doppelt' ? 'Du spielst in diesem Raum schon in einem anderen Fenster.' : 'Der Raum ist voll. Mehr als acht passen nicht hinein.'); return; } }
+    if (Array.isArray(g.x)) { const x = g.x.find(e => e[0] === this.c); if (x) { this._ende(x[1] === 'raus' ? 'Der Gastgeber hat dich aus dem Raum geworfen.' : x[1] === 'doppelt' ? 'Du spielst in diesem Raum schon in einem anderen Fenster.' : x[1] === 'unterwegs' ? 'Die Reisegruppe ist schon zu viert unterwegs. Mehr passen nicht in die Kutsche.' : 'Der Raum ist voll. Mehr als acht passen nicht hinein.'); return; } }
     if (g.l && g.lv > this._lobbyVer) { this._lies(g.l); this._lobbyVer = g.lv; this._eilig = true; }
     if (g.b && g.bv > this._tafelVer) { const alt = this._tafel?.runde; this._tafel = lesTafel(g.b); this._tafelVer = g.bv; if (alt !== this._tafel.runde) this._neueRunde(); this._eilig = true; }
     const ich = g.a.find(e => e[0] === this.c);
@@ -154,7 +159,7 @@ export class Mitspieler extends Sitzung {
       this._jit = Math.max(this._jit * 0.985, this._off - o); this._dichte = klemme(g.d | 0, 1, 10); this._phase = phaseName(g.p[0]); this._rest = g.p[1] | 0; this._pause = !!g.p[2]; this._seitBild = 0; this._kenntMich = ich?.[7] === this._pn;
       if (ich) this._bestaetigt(ich, t);
       for (const q of g.a) for (const id of q[8] || []) { const p = id >= 0 && this._lobby.spieler.find(s => s.id === id); if (p) p.ping = q[6] | 0; }
-      if (this._phase === 'lobby') { if (this._stand) this._neueRunde(); } else if (g.z && this._tafel && g.bv === this._tafelVer) this._bildDa(g.s, lesZustand(g.z, this._tafel));
+      if (OHNE_BILD.has(this._phase)) { if (this._stand) this._neueRunde(); } else if (g.z && this._tafel && g.bv === this._tafelVer) this._bildDa(g.s, lesZustand(g.z, this._tafel));
     }
     if (ich && this._evStand === -1 && Number.isInteger(ich[9])) this._evStand = ich[9];
     if (this._evStand < 0) return;
@@ -167,8 +172,8 @@ export class Mitspieler extends Sitzung {
     if (pn === this._pn && Array.isArray(ids)) this.ids = this.plaetze.map((_, i) => (Number.isInteger(ids[i]) ? ids[i] : -1));
   }
   _lies(l) {
-    const [cfg, spieler, runde, welt, regel, punkte, letzteSieger, preise, statistik] = l, L = this._lobby, ping = new Map(L.spieler.map(p => [p.id, p.ping]));
-    Object.assign(L, { cfg: { ...CFG, ...cfg }, runde, welt, regel, punkte, letzteSieger, preise }); if (statistik) L.statistik = statistik;
+    const [cfg, spieler, runde, welt, regel, punkte, letzteSieger, preise, statistik, reise] = l, L = this._lobby, ping = new Map(L.spieler.map(p => [p.id, p.ping]));
+    Object.assign(L, { cfg: { ...CFG, ...cfg }, runde, welt, regel, punkte, letzteSieger, preise, reise: heileReise(reise) }); if (statistik) L.statistik = statistik;
     L.spieler = spieler.map(([id, platz, name, farbe, hut, team, ki, da, bereit, wartet]) => ({ id, uid: null, platz, name: String(name).slice(0, 40), farbe: klemme(farbe | 0, 0, FARBEN.length - 1), hut: klemme(hut | 0, 0, HUETE.length - 1), team, ki, verbunden: !!da, bereit: !!bereit, wartet: !!wartet, ping: ping.get(id) || 0 }));
     this.ids.forEach((id, i) => { const p = id >= 0 && L.spieler.find(q => q.id === id); if (p && !this._cmds.some(c => c[1] === 'profil' && c[2] === this._nrn[i])) this.plaetze[i] = { name: p.name, farbe: p.farbe, hut: p.hut }; });
   }
@@ -184,7 +189,7 @@ export class Mitspieler extends Sitzung {
   /* ---------- Vorhersage ---------- */
   _bildDa(s, z) {
     const t = this.uhr(); this._stand = z;
-    this._puffer.push({ s, p: new Map(z.spieler.map(p => [p.id, p])), w: new Map(z.wesen.map(q => [q.id, q])) }); if (this._puffer.length > 14) this._puffer.shift();
+    this._puffer.push({ s, p: new Map(z.spieler.map(p => [p.id, p])), w: new Map(z.wesen.map(q => [schluessel(q), q])) }); if (this._puffer.length > 14) this._puffer.shift();
     // Vorläufige Bomben mit echten verheiraten; was zu lange unbestätigt bleibt, gab es nicht
     for (const b of z.bomben) if (!this._bekannt.has(b.id)) {
       this._bekannt.add(b.id); if (!b.art && !b.fern) this._zuender = b.zuender; if (!this.ids.includes(b.besitzer) || b.art) continue; let k = -1; const weit = v => Math.abs(v.x - b.x) + Math.abs(v.y - b.y);
@@ -267,23 +272,34 @@ export class Mitspieler extends Sitzung {
 
   /* ---------- Anzeige ---------- */
   bild() {
-    const z = this._stand, W = this._W; if (!z || !W || this._phase === 'lobby') return null; const aus = Object.assign(this._aus, z), seit = this._pause || this._phase !== 'spiel' ? 0 : Math.min(this._seitBild, 20), u = this._anteil;
+    const z = this._stand, W = this._W; if (!z || !W || OHNE_BILD.has(this._phase)) return null; const aus = Object.assign(this._aus, z), seit = this._pause || this._phase !== 'spiel' ? 0 : Math.min(this._seitBild, 20), u = this._anteil;
     aus.tick = W.tick; aus.rest = z.rest - (W.tick - z.tick);
     if (seit) for (const k of ['flammen', 'brennt', 'schatten', 'sprossen']) if (z[k].length) aus[k] = z[k].map(f => ({ ...f, rest: f.rest - seit })).filter(f => f.rest > 0);
     if (z.warnung && seit) aus.warnung = { ...z.warnung, rest: Math.max(0, z.warnung.rest - seit) };
-    const wann = this.uhr() / SCHRITT_MS + this._off - this._verz, P = this._puffer; while (P.length > 2 && P[1].s <= wann) P.shift();
+    const jetzt = this.uhr() / SCHRITT_MS + this._off, wann = jetzt - this._verz, P = this._puffer; while (P.length > 2 && P[1].s <= wann) P.shift();
+    const vor = seit ? klemme(jetzt - P.at(-1).s, 0, 20) : 0;                 // so alt ist das neueste Bild, ohne das Zittern der Leitung
     const a = P[0], b = P[1] || a, k = b === a ? 1 : klemme((wann - a.s) / (b.s - a.s), 0, 1);
-    const zwischen = (o, f, id) => {
-      const p = a[f].get(id), q = b[f].get(id); if (!p || !q) return o; const j = Math.abs(p.x - q.x) + Math.abs(p.y - q.y) > 1.2 ? Math.floor(k) : k, m = j < 0.5 ? p : q;
-      o.x = p.x + (q.x - p.x) * j; o.y = p.y + (q.y - p.y) * j; if (f === 'p') { o.blick = m.blick; o.laeuft = m.laeuft; } else o.r = m.r; return o;
+    const zwischen = (o, id) => {
+      const p = a.p.get(id), q = b.p.get(id); if (!p || !q || q.lebt !== o.lebt || q.geist !== o.geist) return o; const j = p.lebt !== q.lebt || p.geist !== q.geist ? 1 : Math.abs(p.x - q.x) + Math.abs(p.y - q.y) > 1.2 ? Math.floor(k) : k, m = j < 0.5 ? p : q;   // wer umfällt, spukt oder zurückgeholt wird, ist sofort dort und gleitet nicht hin
+      o.x = p.x + (q.x - p.x) * j; o.y = p.y + (q.y - p.y) * j; o.blick = m.blick; o.laeuft = m.laeuft; return o;
     };
     aus.spieler = z.spieler.map(p => {
       let o = this._fig.get(p.id); if (!o) this._fig.set(p.id, o = {}); Object.assign(o, p); const i = this.ids.indexOf(p.id), v = i >= 0 ? this._V[i] : null;
       if (v) { const q = v.p, nah = Math.abs(q.x - v.vx) + Math.abs(q.y - v.vy) < 0.6 ? u : 1; o.x = v.vx + (q.x - v.vx) * nah + v.ox; o.y = v.vy + (q.y - v.vy) * nah + v.oy; o.blick = q.blick; o.laeuft = q.laeuft && this._phase === 'spiel'; o.rohr = q.rohr; return o; }
-      return p.lebt || p.geist ? zwischen(o, 'p', p.id) : o;
+      return p.lebt || p.geist ? zwischen(o, p.id) : o;
     });
     aus.bomben = W.bomben.map(q => { const o = this._bv.get(q.id); return o ? { ...q, x: q.x + o[0], y: q.y + o[1] } : q; });
-    if (z.wesen.length) aus.wesen = z.wesen.map(q => zwischen({ ...q }, 'w', q.id)); return aus;
+    if (z.wesen.length) aus.wesen = z.wesen.map(q => this._wesen(q, a, b, k, wann, vor));
+    if (z.zonen.length && vor) aus.zonen = altere(z.zonen, Math.round(vor)); return aus;
+  }
+  /* Wesen laufen wie fremde Figuren etwas verzögert, mitsamt Tat und Uhr, damit Bewegung und Bild zusammenpassen.
+     Geschosse fliegen gerade: die zeigt er ohne Verzögerung dort, wo sie jetzt sind. */
+  _wesen(o, a, b, k, wann, vor) {
+    if (o.art === 'marke') return o; if (o.vx || o.vy) return { ...o, x: o.x + o.vx * DT * vor, y: o.y + o.vy * DT * vor, uhr: o.uhr + Math.round(vor) };
+    const w = schluessel(o), q = b.w.get(w), p = a.w.get(w); if (!q) { const e = this._puffer.find(e => e.w.has(w)); return e ? { ...o, ...e.w.get(w) } : { ...o }; }
+    if (!p) return { ...q };                                              // eben erst aufgetaucht: am ersten Ort warten, bis die Anzeige so weit ist
+    const j = Math.abs(p.x - q.x) + Math.abs(p.y - q.y) > Math.max(1.2, (b.s - a.s) * 0.35) ? Math.floor(k) : k, m = j < 1 ? p : q, n = m === p ? a : b, laeuft = q.art !== 'sauger' && vor > 0 ? klemme(Math.round(wann - n.s), 0, 20) : 0;
+    return { ...m, x: p.x + (q.x - p.x) * j, y: p.y + (q.y - p.y) * j, uhr: m.uhr + laeuft, immun: Math.max(0, m.immun - laeuft) };
   }
   befehl(name, ...a) {
     const i = a[0], lege = (...c) => { this._cmds.push([++this._cseq, ...c]); this._eilig = true; };
